@@ -1,0 +1,5 @@
+error: expected graph(core = path)
+ --> tests/ui/fail/empty_graph.rs:1:34
+  |
+1 | #[derive(graph_derive::NodeExt)] #[graph()] enum Bad { A }
+  |                                  ^^^^^^^^^^

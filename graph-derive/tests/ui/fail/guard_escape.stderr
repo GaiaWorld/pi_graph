@@ -1,0 +1,8 @@
+error[E0515]: cannot return value referencing local variable `guard`
+ --> tests/ui/fail/guard_escape.rs:1:174
+  |
+1 | ...w()); graph_core::Project::<ModelA>::project(&guard).unwrap() }
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^------^^^^^^^^^^
+  |          |                                      |
+  |          |                                      `guard` is borrowed here
+  |          returns a value referencing data owned by the current function

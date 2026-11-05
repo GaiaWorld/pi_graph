@@ -1,0 +1,5 @@
+error: Self in macro tokens is unsupported; use the explicit enum type instead
+ --> tests/ui/fail/macro_self_recursive.rs:3:27
+  |
+3 | enum E { V(Option<Box<id!(Self)>>), Empty }
+  |                           ^^^^

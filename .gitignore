@@ -3,3 +3,6 @@
 **/*.rs.bk
 /.cargo
 /Cargo.lock
+/.opencode/
+/graph-derive/wip/
+/graph-derive/tests/fixtures/*/Cargo.lock

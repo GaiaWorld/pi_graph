@@ -1,0 +1,5 @@
+error: duplicate graph core parameter
+ --> tests/ui/fail/duplicate_core.rs:1:70
+  |
+1 | #[derive(graph_derive::NodeExt)] #[graph(core = graph_core)] #[graph(core = graph_core)] enum Bad { A }
+  |                                                                      ^^^^

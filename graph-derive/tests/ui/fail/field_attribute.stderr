@@ -1,0 +1,5 @@
+error: graph is only supported on the enum
+ --> tests/ui/fail/field_attribute.rs:1:49
+  |
+1 | #[derive(graph_derive::NodeExt)] enum Bad { A { #[graph(core = graph_core)] x: u8 } }
+  |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^

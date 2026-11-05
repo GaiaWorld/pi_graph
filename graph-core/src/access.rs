@@ -1,5 +1,37 @@
 use crate::GraphBase;
 use crate::{EdgeRef, EdgeRefMut, NodeRef, NodeRefMut};
+/// 按身份取得可缺省属性的边引用，与 EdgeAccess 平级。
+/// 同时实现 EdgeEndpoints/EdgeAccess 时，边存在性与端点一致，普通属性对应 Some。
+pub trait OptionalEdgeAccess: GraphBase {
+    /// 业务属性类型，不要求底层保存 Option。
+    type Edge: ?Sized;
+    /// 借用图的引用对象，无属性边仍须有有效身份和端点。
+    type EdgeRef<'a>: crate::OptionalEdgeRef<
+        NodeId = Self::NodeId,
+        EdgeId = Self::EdgeId,
+        Weight = Self::Edge,
+    >
+    where
+        Self: 'a;
+    /// id 为待查边；不存在为 None，存在为 Some（其 weight 仍可为 None）。
+    /// 不修改图；锁定、重入及借用冲突行为沿用后端，借用不超过对象有效期。
+    fn edge_optional(&self, id: Self::EdgeId) -> Option<Self::EdgeRef<'_>>;
+}
+/// 独占修改既有属性，不改变存在性、身份、端点或拓扑。
+/// 若另有属性索引，须维护或查询前失效重建，不能暴露过期结果。
+pub trait OptionalEdgeMut: OptionalEdgeAccess {
+    /// 可写引用对象，只借出已有属性。
+    type EdgeRefMut<'a>: crate::OptionalEdgeRefMut<
+        NodeId = Self::NodeId,
+        EdgeId = Self::EdgeId,
+        Weight = Self::Edge,
+    >
+    where
+        Self: 'a;
+    /// id 为待查边；不存在为 None，无属性边返回 Some 且 weight_mut 为 None。
+    /// 不创建或删除属性；锁定、重入及借用冲突行为沿用后端。
+    fn edge_optional_mut(&mut self, id: Self::EdgeId) -> Option<Self::EdgeRefMut<'_>>;
+}
 
 /// 按节点身份取得引用对象；负责查找，NodeRef 负责取得后的读取，不规定存储与锁。
 pub trait NodeAccess: GraphBase {

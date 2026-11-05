@@ -1,0 +1,8 @@
+error[E0499]: cannot borrow `v` as mutable more than once at a time
+ --> tests/ui/fail/overlap.rs:1:162
+  |
+1 | ..._mut().unwrap(); let a = v.field_0_mut(); let b = v.field_0_mut(); *a += *b; }
+  |                             -                        ^                -------- first borrow later used here
+  |                             |                        |
+  |                             |                        second mutable borrow occurs here
+  |                             first mutable borrow occurs here

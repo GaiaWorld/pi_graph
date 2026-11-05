@@ -1,0 +1,5 @@
+error: NodeExt/EdgeExt require an enum
+ --> tests/ui/fail/struct.rs:1:41
+  |
+1 | #[derive(graph_derive::NodeExt)] struct Bad { x: u8 }
+  |                                         ^^^

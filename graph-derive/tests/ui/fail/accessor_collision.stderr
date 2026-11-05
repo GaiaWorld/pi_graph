@@ -1,0 +1,5 @@
+error: generated name collision: x_mut
+ --> tests/ui/fail/accessor_collision.rs:1:56
+  |
+1 | #[derive(graph_derive::NodeExt)] enum Bad { A { x: u8, x_mut: u8 } }
+  |                                                        ^^^^^

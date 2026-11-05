@@ -1,0 +1,26 @@
+[package]
+name = "pi_graph_derive"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+description = "Derive macros for typed graph models"
+
+[lib]
+name = "graph_derive"
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full", "visit-mut"] }
+proc-macro-crate = "3"
+heck = "0.5"
+
+[dev-dependencies]
+graph-core.workspace = true
+graph-storage.workspace = true
+graph-query.workspace = true
+trybuild = "1"

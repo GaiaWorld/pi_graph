@@ -1,0 +1,5 @@
+error: Self in macro tokens is unsupported; use the explicit enum type instead
+ --> tests/ui/fail/macro_self_associated.rs:3:19
+  |
+3 | enum E<T> { V(ty!(Self::N), T) }
+  |                   ^^^^

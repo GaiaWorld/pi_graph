@@ -1,0 +1,5 @@
+error: graph is only supported on the enum
+ --> tests/ui/fail/misplaced.rs:1:45
+  |
+1 | #[derive(graph_derive::NodeExt)] enum Bad { #[graph(core = graph_core)] A }
+  |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^

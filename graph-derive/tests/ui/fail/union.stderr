@@ -1,0 +1,5 @@
+error: NodeExt/EdgeExt require an enum
+ --> tests/ui/fail/union.rs:1:40
+  |
+1 | #[derive(graph_derive::EdgeExt)] union Bad { x: u8 }
+  |                                        ^^^

@@ -1,0 +1,35 @@
+error[E0277]: the trait bound `Ref<'_, Model>: DerefMut` is not satisfied
+ --> tests/ui/fail/readonly_guard.rs:1:215
+  |
+1 | ...t _ = graph_core::ProjectMut::<ModelA>::project_mut(&mut guard); }
+  |          --------------------------------------------- ^^^^^^^^^^ the trait `DerefMut` is not implemented for `Ref<'_, Model>`
+  |          |
+  |          required by a bound introduced by this call
+  |
+help: the trait `ProjectMut<P>` is conditionally implemented for `NodeReference<N, D>`
+ --> $WORKSPACE/graph-core/src/reference.rs
+  |
+  | / impl<N, D, P> crate::ProjectMut<P> for NodeReference<N, D>
+  | | where
+  | |     D: DerefMut,
+  | |        -------- unsatisfied requirement introduced here: `Ref<'_, Model>: DerefMut`
+  | |     D::Target: crate::ProjectMut<P>,
+  | |____________________________________^
+  = note: required for `NodeReference<{integer}, Ref<'_, Model>>` to implement `ProjectMut<ModelA>`
+
+error[E0277]: the trait bound `Ref<'_, Model>: DerefMut` is not satisfied
+ --> tests/ui/fail/readonly_guard.rs:1:169
+  |
+1 | ... _ = graph_core::ProjectMut::<ModelA>::project_mut(&mut guard); }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `DerefMut` is not implemented for `Ref<'_, Model>`
+  |
+help: the trait `ProjectMut<P>` is conditionally implemented for `NodeReference<N, D>`
+ --> $WORKSPACE/graph-core/src/reference.rs
+  |
+  | / impl<N, D, P> crate::ProjectMut<P> for NodeReference<N, D>
+  | | where
+  | |     D: DerefMut,
+  | |        -------- unsatisfied requirement introduced here: `Ref<'_, Model>: DerefMut`
+  | |     D::Target: crate::ProjectMut<P>,
+  | |____________________________________^
+  = note: required for `NodeReference<{integer}, Ref<'_, Model>>` to implement `ProjectMut<ModelA>`

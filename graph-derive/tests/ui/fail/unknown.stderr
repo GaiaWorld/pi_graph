@@ -1,0 +1,5 @@
+error: unsupported graph parameter
+ --> tests/ui/fail/unknown.rs:1:42
+  |
+1 | #[derive(graph_derive::NodeExt)] #[graph(other = graph_core)] enum Bad { A }
+  |                                          ^^^^^

@@ -1,0 +1,8 @@
+error[E0515]: cannot return value referencing local variable `v`
+ --> tests/ui/fail/mut_escape.rs:1:128
+  |
+1 | ... = x.as_a_mut().unwrap(); v.field_0_mut() }
+  |                              -^^^^^^^^^^^^^^
+  |                              |
+  |                              returns a value referencing data owned by the current function
+  |                              `v` is borrowed here

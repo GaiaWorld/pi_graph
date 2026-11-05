@@ -28,7 +28,7 @@ pub use core::ReadGraph;
 pub use edit::*;
 pub use index::*;
 pub use mutation::*;
-pub use project::Project;
+pub use project::{Project, ProjectMut};
 pub use reference::*;
 pub use snapshot::GraphSnapshot;
 pub use visit::*;

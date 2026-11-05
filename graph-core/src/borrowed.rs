@@ -1,5 +1,16 @@
 //! 图共享引用的逐项能力适配；不借 GraphView blanket impl 推断其他能力。
 use crate::*;
+impl<G: OptionalEdgeAccess + ?Sized> OptionalEdgeAccess for &G {
+    type Edge = G::Edge;
+    type EdgeRef<'a>
+        = G::EdgeRef<'a>
+    where
+        Self: 'a;
+    /// id 为底层身份；原样转发存在性、属性缺省和端点语义，不修改图。
+    fn edge_optional(&self, id: Self::EdgeId) -> Option<Self::EdgeRef<'_>> {
+        (**self).edge_optional(id)
+    }
+}
 
 impl<G: GraphBase + ?Sized> GraphBase for &G {
     type NodeId = G::NodeId;

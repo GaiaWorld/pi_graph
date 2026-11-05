@@ -1,0 +1,5 @@
+error: Self in macro tokens is unsupported; use the explicit enum type instead
+ --> tests/ui/fail/macro_self_constraint.rs:3:40
+  |
+3 | enum E<T> where T: Into<ty!(Option<Box<Self>>)> { V(T) }
+  |                                        ^^^^

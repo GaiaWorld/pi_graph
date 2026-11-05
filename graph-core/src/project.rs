@@ -1,12 +1,23 @@
 //! 独立只读投影能力；不依赖完整 Weight 或特定元素引用协议。
+/// 独占投影已有数据；不允许改变源类型判别式、图身份或拓扑。
+/// 不强制继承只读投影；只对已授权的可写数据暴露能力，不授予索引写入旁路。
+pub trait ProjectMut<P> {
+    /// 借自本次独占访问的输出，不能比 self/Guard 存活更久。
+    type OutputMut<'a>
+    where
+        Self: 'a;
+    /// 成功返回已有字段的可写视图；变体不匹配或无属性返回 None，保持源不变。
+    /// 不分配、无业务错误；锁定及内部可变性由源访问对象约束。
+    fn project_mut(&mut self) -> Option<Self::OutputMut<'_>>;
+}
 
 /// 将当前访问对象投影为由 P 标识的只读表示。
 ///
 /// P 是投影类别，不要求它等同于输出类型。实现可返回普通字段引用，
 /// 也可返回由多个字段借用组合的 View；不要求源对象先提供完整 Weight。
-/// 不自动为 NodeRef、EdgeRef 或其包装提供实现，是否支持由后端决定。
+/// 不为任意 NodeRef/EdgeRef blanket 实现；普通引用包装在权重支持时转发，Guard 生命周期不变。
 ///
-/// 调用形式为 Project::<P>::project(&reference)。若输出借用源对象，
+/// 调用形式为 `Project::<P>::project(&reference)`。若输出借用源对象，
 /// 调用方必须保留源对象及其 Guard，不能将输出借用延长到源对象析构之后。
 pub trait Project<P> {
     /// 本次投影的输出表示，可借用 self；不强制 Deref、Copy 或 Clone。

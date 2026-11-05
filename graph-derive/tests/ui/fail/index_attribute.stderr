@@ -1,0 +1,5 @@
+error: cannot find attribute `index` in this scope
+ --> tests/ui/fail/index_attribute.rs:1:51
+  |
+1 | #[derive(graph_derive::NodeExt)] enum Bad { A { #[index] x: u8 } }
+  |                                                   ^^^^^

@@ -1,0 +1,5 @@
+error: generated name collision: ELabel
+ --> tests/ui/fail/generic_label_collision.rs:2:8
+  |
+2 | enum E<ELabel> { V(ELabel) }
+  |        ^^^^^^

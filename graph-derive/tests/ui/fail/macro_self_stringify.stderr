@@ -1,0 +1,5 @@
+error: Self in macro tokens is unsupported; use the explicit enum type instead
+ --> tests/ui/fail/macro_self_stringify.rs:3:17
+  |
+3 | enum E { V(ty!((Self))) }
+  |                 ^^^^

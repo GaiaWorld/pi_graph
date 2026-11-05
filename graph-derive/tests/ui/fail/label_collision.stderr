@@ -1,0 +1,5 @@
+error: generated name collision: BadLabel
+ --> tests/ui/fail/label_collision.rs:1:45
+  |
+1 | #[derive(graph_derive::NodeExt)] enum Bad { Label }
+  |                                             ^^^^^

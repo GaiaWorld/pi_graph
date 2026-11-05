@@ -1,4 +1,5 @@
-//! 常用有向多重图存储，支持自环与平行边。
+//! 有向图存储：SparseGraph、DenseGraph 和固定拓扑的 GridGraph。
+//! SparseGraph/DenseGraph 支持自环和平行边；GridGraph 提供四/八方向方格与六方向六边形。
 //! SparseGraph 使用代际键，DenseGraph 使用带代际的位置 ID；ID 仅属于创建它的图。
 //! 普通分配失败沿用 Rust 容器行为；不捕获业务权重 Drop/查询闭包的 panic。
 //!
@@ -21,8 +22,13 @@
 mod common;
 mod batch;
 pub mod dense;
+pub mod grid;
 pub mod sparse;
 
 pub use common::{GraphError, SlotVisitMap, VecVisitMap};
 pub use dense::{DenseEdgeId, DenseGraph, DenseNodeId};
+pub use grid::{
+    Bidirectional, BorderId, EdgeMode, GridBuildError, GridCoord, GridGraph, GridIter, GridLink,
+    GridMatches, GridTopology, Hex6, HexDir6, Shared, Square4, Square8, SquareDir4, SquareDir8,
+};
 pub use sparse::{SparseEdgeId, SparseGraph, SparseNodeId};

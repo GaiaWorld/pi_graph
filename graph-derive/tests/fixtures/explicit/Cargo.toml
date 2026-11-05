@@ -1,0 +1,8 @@
+[package]
+name = "derive-consumer-explicit"
+version = "0.0.0"
+edition = "2021"
+[workspace]
+[dependencies]
+graph_derive = { package = "pi_graph_derive", path = "../../.." }
+runtime = { package = "pi_graph_core", path = "../../../../graph-core" }

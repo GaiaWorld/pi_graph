@@ -2,9 +2,11 @@
 //! Neighbors 分为 OutNeighbors / InNeighbors，IncidentEdges 分为 OutEdges / InEdges，
 //! 避免用未指定方向的统一名称掩盖有向语义。
 //! 算法依赖实际所需的小 Trait，不以 ReadGraph 替代最小约束。
-pub use crate::access::{EdgeAccess, EdgeEndpoints, NodeAccess};
+pub use crate::access::{EdgeAccess, EdgeEndpoints, NodeAccess, OptionalEdgeAccess};
 pub use crate::base::GraphBase;
-pub use crate::reference::{EdgeRef, EdgeReference, NodeRef, NodeReference};
+pub use crate::reference::{
+    EdgeRef, EdgeReference, NodeRef, NodeReference, OptionalEdgeRef, OptionalEdgeReference,
+};
 pub use crate::visit::{EdgeIds, InEdges, InNeighbors, NodeIds, OutEdges, OutNeighbors};
 
 /// 面向应用与工具层的只读有向图便捷门面，不增加行为或新的存储要求。

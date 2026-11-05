@@ -1,5 +1,165 @@
 //! 元素引用协议与普通借用、Guard 的通用包装；不拥有图存储。
 use std::ops::{Deref, DerefMut};
+impl<N, D, P> crate::Project<P> for NodeReference<N, D>
+where
+    D: Deref,
+    D::Target: crate::Project<P>,
+{
+    type Output<'a>
+        = <D::Target as crate::Project<P>>::Output<'a>
+    where
+        Self: 'a;
+    /// 将已有权重只读投影，输出受本次 self/Guard 借用约束；无属性或不匹配为 None。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        crate::Project::<P>::project(&*self.data)
+    }
+}
+impl<N, D, P> crate::ProjectMut<P> for NodeReference<N, D>
+where
+    D: DerefMut,
+    D::Target: crate::ProjectMut<P>,
+{
+    type OutputMut<'a>
+        = <D::Target as crate::ProjectMut<P>>::OutputMut<'a>
+    where
+        Self: 'a;
+    /// 将已授权的可写权重投影；不授予额外写入权限，不改变属性存在性或身份。
+    fn project_mut(&mut self) -> Option<Self::OutputMut<'_>> {
+        crate::ProjectMut::<P>::project_mut(&mut *self.data)
+    }
+}
+
+impl<N, I, D, P> crate::Project<P> for EdgeReference<N, I, D>
+where
+    D: Deref,
+    D::Target: crate::Project<P>,
+{
+    type Output<'a>
+        = <D::Target as crate::Project<P>>::Output<'a>
+    where
+        Self: 'a;
+    /// 将已有权重只读投影，输出受本次 self/Guard 借用约束；无属性或不匹配为 None。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        crate::Project::<P>::project(&*self.data)
+    }
+}
+impl<N, I, D, P> crate::ProjectMut<P> for EdgeReference<N, I, D>
+where
+    D: DerefMut,
+    D::Target: crate::ProjectMut<P>,
+{
+    type OutputMut<'a>
+        = <D::Target as crate::ProjectMut<P>>::OutputMut<'a>
+    where
+        Self: 'a;
+    /// 将已授权的可写权重投影；不授予额外写入权限，不改变属性存在性或身份。
+    fn project_mut(&mut self) -> Option<Self::OutputMut<'_>> {
+        crate::ProjectMut::<P>::project_mut(&mut *self.data)
+    }
+}
+
+impl<N, I, D, P> crate::Project<P> for OptionalEdgeReference<N, I, D>
+where
+    D: Deref,
+    D::Target: crate::Project<P>,
+{
+    type Output<'a>
+        = <D::Target as crate::Project<P>>::Output<'a>
+    where
+        Self: 'a;
+    /// 将已有权重只读投影，输出受本次 self/Guard 借用约束；无属性或不匹配为 None。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.data.as_deref().and_then(crate::Project::<P>::project)
+    }
+}
+impl<N, I, D, P> crate::ProjectMut<P> for OptionalEdgeReference<N, I, D>
+where
+    D: DerefMut,
+    D::Target: crate::ProjectMut<P>,
+{
+    type OutputMut<'a>
+        = <D::Target as crate::ProjectMut<P>>::OutputMut<'a>
+    where
+        Self: 'a;
+    /// 将已授权的可写权重投影；不授予额外写入权限，不改变属性存在性或身份。
+    fn project_mut(&mut self) -> Option<Self::OutputMut<'_>> {
+        self.data
+            .as_deref_mut()
+            .and_then(crate::ProjectMut::<P>::project_mut)
+    }
+}
+/// 存在的有向边引用；属性可以缺省，边不存在由图访问入口的外层 None 表达。
+pub trait OptionalEdgeRef {
+    /// 端点身份。
+    type NodeId: Copy;
+    /// 当前边身份。
+    type EdgeId: Copy;
+    /// 可缺省属性类型，不要求以 Option 存储。
+    type Weight: ?Sized;
+    /// 返回当前边身份，无副作用。
+    fn id(&self) -> Self::EdgeId;
+    /// 返回有效源节点，无副作用。
+    fn source(&self) -> Self::NodeId;
+    /// 返回有效目标节点，无副作用。
+    fn target(&self) -> Self::NodeId;
+    /// Some 为已有属性，None 为边存在但无属性；借用不超过引用对象有效期。
+    fn weight(&self) -> Option<&Self::Weight>;
+}
+/// 只修改既有属性，不改变属性存在性、身份、端点和拓扑。
+pub trait OptionalEdgeRefMut: OptionalEdgeRef {
+    /// 返回已有属性的独占借用，缺省为 None，不暴露可改写的 Option 容器。
+    fn weight_mut(&mut self) -> Option<&mut Self::Weight>;
+}
+/// 为可缺省普通借用或 Guard 附加边身份，不为无属性边分配业务值。
+pub struct OptionalEdgeReference<N, I, D> {
+    /// 已验证的有向边身份。
+    id: I,
+    /// 有效源节点。
+    source: N,
+    /// 有效目标节点。
+    target: N,
+    /// 可缺省属性借用或 Guard；存在性在对象存活期内不可修改。
+    data: Option<D>,
+}
+impl<N, I, D> OptionalEdgeReference<N, I, D> {
+    /// id/source/target 为存在的边及有效端点，data 为其可缺省属性；对应关系由调用方保证。
+    /// 仅转移 data 所有权，不分配、不修改图。
+    pub fn new(id: I, source: N, target: N, data: Option<D>) -> Self {
+        Self {
+            id,
+            source,
+            target,
+            data,
+        }
+    }
+}
+impl<N: Copy, I: Copy, D: Deref> OptionalEdgeRef for OptionalEdgeReference<N, I, D> {
+    type NodeId = N;
+    type EdgeId = I;
+    type Weight = D::Target;
+    /// 返回构造时边身份，无副作用。
+    fn id(&self) -> I {
+        self.id
+    }
+    /// 返回构造时源节点，无副作用。
+    fn source(&self) -> N {
+        self.source
+    }
+    /// 返回构造时目标节点，无副作用。
+    fn target(&self) -> N {
+        self.target
+    }
+    /// 返回借自当前对象的属性，缺省为 None，无副作用。
+    fn weight(&self) -> Option<&Self::Weight> {
+        self.data.as_deref()
+    }
+}
+impl<N: Copy, I: Copy, D: DerefMut> OptionalEdgeRefMut for OptionalEdgeReference<N, I, D> {
+    /// 返回已有属性的独占借用；缺省为 None，不允许改变存在性。
+    fn weight_mut(&mut self) -> Option<&mut Self::Weight> {
+        self.data.as_deref_mut()
+    }
+}
 
 /// 已取得节点的身份与业务数据，不要求 Copy、Clone 或 Deref。
 pub trait NodeRef {
