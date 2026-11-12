@@ -1,5 +1,46 @@
-//! 类型化节点属性修改及提交后的观察事件；后端负责数据和索引一致性。
-use crate::GraphBase;
+//! 类型化节点/边属性修改及提交后的观察事件；后端负责数据和索引一致性。
+use crate::{EdgeProperty, GraphBase};
+
+/// 已提交边属性变更的借用事件，仅在同步观察回调期间有效。
+pub struct EdgePropertyChanged<'a, E, K: EdgeProperty> {
+    /// 被修改的边身份，端点及拓扑没有改变。
+    pub edge: E,
+    /// 本次 setter 使用的具体属性键。
+    pub key: &'a K,
+    /// 提交前保留的真实旧值，不能从已覆盖模型伪造。
+    pub before: &'a K::Value,
+    /// 已提交且与相关索引一致的新值。
+    pub after: &'a K::Value,
+}
+
+/// 边属性提交后的同步观察能力，不参与索引提交。
+pub trait EdgeMutationListener<E, K: EdgeProperty> {
+    /// # 用途
+    /// event 为已提交的变更，借用不得逃逸；成功 setter 向每个适用监听器通知一次，
+    /// 相同值也通知，Err 不通知；顺序不保证，不得重入修改同一图。
+    /// panic 原样传播，提交不回滚，后续监听器不保证收到事件。
+    fn on_edge_property_changed(&mut self, event: &EdgePropertyChanged<'_, E, K>);
+}
+
+/// 可选边属性受控修改，与 IndexedNodeMut 的一致提交要求相同。
+/// 其他写入出口同样必须维护或可靠失效重建索引，不得泄漏过期查询结果。
+pub trait IndexedEdgeMut<K: EdgeProperty>: GraphBase {
+    /// 缺失边、属性不适用、业务验证或索引准备失败。
+    type Error;
+    /// # 用途
+    /// id 为待改边；key 为属性键；value 为新完整值，不承诺错误时返还。
+    /// 成功前完成校验、旧值保留及数据/全部相关索引提交，再同步通知观察者。
+    /// Err 保持数据与索引原状且不发事件；成功不改变身份、端点或 GraphVersion。
+    /// 相同值的重复设置仍各通知一次，不提供多次 setter 的事务原子性。
+    /// 监听器 panic 时提交已经完成、不回滚；其他 panic 的恢复由后端声明，
+    /// 若允许继续查询，仍须保证数据和索引一致。
+    fn set_edge_property(
+        &mut self,
+        id: Self::EdgeId,
+        key: K,
+        value: K::Value,
+    ) -> Result<(), Self::Error>;
+}
 
 /// 后端定义的节点属性键；可以是零大小类型或携带字段标识的值。
 pub trait NodeProperty {

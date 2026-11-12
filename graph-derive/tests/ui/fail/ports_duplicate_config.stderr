@@ -1,0 +1,5 @@
+error: 重复 value_type
+ --> tests/ui/fail/ports_duplicate_config.rs:3:9
+  |
+3 | #[ports(value_type = u16)]
+  |         ^^^^^^^^^^

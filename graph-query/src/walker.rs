@@ -34,7 +34,7 @@ impl<G: GraphBase + ?Sized, W: Walker<G>> Iterator for WalkerIter<'_, G, W> {
     type Item = G::NodeId;
     /// 推进持有的 Walker；返回下一节点或耗尽标志，不修改图。
     fn next(&mut self) -> Option<Self::Item> {
-        walker_inner::iter_next(self)
+        self.iter_next_inner()
     }
 }
 
@@ -49,7 +49,7 @@ impl<N: Copy + Eq + Hash> Bfs<N> {
     /// _graph：确定 ID 类型及遍历目标，不保存借用，也不检查起点存在性。
     /// start：必须属于该图的有效节点。返回仅将起点入队并标记的新状态。
     pub fn new<G: GraphBase<NodeId = N> + ?Sized>(_graph: &G, start: N) -> Self {
-        walker_inner::bfs_new(start)
+        Self::bfs_new_inner(start)
     }
 }
 impl<N: Copy, M: VisitMap<N>> Bfs<N, M> {
@@ -59,7 +59,7 @@ impl<N: Copy, M: VisitMap<N>> Bfs<N, M> {
     /// 不检查或清空已有标记，不支持预标记跳过，不修改图。
     /// 返回仅起点入队且已标记的状态；集合实现的 panic 原样传播。
     pub fn with_visit_map<G: GraphBase<NodeId = N> + ?Sized>(_graph: &G, start: N, map: M) -> Self {
-        walker_inner::bfs_with_visit_map(start, map)
+        Self::bfs_with_visit_map_inner(start, map)
     }
     /// graph：初始化时的同一图，拓扑须稳定；self 可暂停恢复。
     /// 返回下一节点并发现其邻居；耗尽后持续返回 None，不修改图。
@@ -70,7 +70,7 @@ impl<N: Copy, M: VisitMap<N>> Bfs<N, M> {
         // 队列为空 -> 返回 None，不改变状态。
         // 否则取队首；按邻接顺序枚举出邻居。
         // 首次发现的邻居先标记再入队；最后返回队首节点。
-        walker_inner::bfs_next(self, graph)
+        self.bfs_next_inner(graph)
     }
 }
 impl<'g, G: NodeIndexable + ?Sized> Bfs<G::NodeId, IndexedVisitMap<'g, G>> {
@@ -98,7 +98,7 @@ impl<N: Copy + Eq + Hash> Dfs<N> {
     /// _graph：确定 ID 类型及遍历目标，不保存借用，也不检查起点存在性。
     /// start：必须属于该图的有效节点。返回仅将起点压栈、尚未标记的新状态。
     pub fn new<G: GraphBase<NodeId = N> + ?Sized>(_graph: &G, start: N) -> Self {
-        walker_inner::dfs_new(start)
+        Self::dfs_new_inner(start)
     }
 }
 impl<N: Copy, M: VisitMap<N>> Dfs<N, M> {
@@ -108,7 +108,7 @@ impl<N: Copy, M: VisitMap<N>> Dfs<N, M> {
     /// 不检查或清空已有标记，不支持预标记跳过，不修改图。
     /// 返回仅起点压栈但尚未标记的状态；集合实现的 panic 原样传播。
     pub fn with_visit_map<G: GraphBase<NodeId = N> + ?Sized>(_graph: &G, start: N, map: M) -> Self {
-        walker_inner::dfs_with_visit_map(start, map)
+        Self::dfs_with_visit_map_inner(start, map)
     }
     /// graph：初始化时的同一图，拓扑须稳定；self 可暂停恢复。
     /// 返回下一未访问节点；耗尽后持续返回 None，不修改图。
@@ -119,7 +119,7 @@ impl<N: Copy, M: VisitMap<N>> Dfs<N, M> {
         // 循环弹栈，跳过已访问节点；首次访问时标记。
         // 按邻接顺序压入尚未访问的出邻居，再返回当前节点。
         // 栈耗尽 -> 返回 None；只在弹栈时去重以保留深度优先顺序。
-        walker_inner::dfs_next(self, graph)
+        self.dfs_next_inner(graph)
     }
 }
 impl<'g, G: NodeIndexable + ?Sized> Dfs<G::NodeId, IndexedVisitMap<'g, G>> {

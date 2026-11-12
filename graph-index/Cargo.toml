@@ -1,0 +1,19 @@
+[package]
+name = "pi_graph_index"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+documentation = "https://docs.rs/pi_graph_index"
+keywords.workspace = true
+description = "Typed property indexes and coordinated indexed graph ownership"
+
+[lib]
+name = "graph_index"
+
+[dependencies]
+graph-core.workspace = true
+graph-query.workspace = true
+graph-storage.workspace = true

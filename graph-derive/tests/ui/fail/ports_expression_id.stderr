@@ -1,0 +1,5 @@
+error: expected `,`
+ --> tests/ui/fail/ports_expression_id.rs:3:16
+  |
+3 | #[input(id = 1 + 2, ty = 1)]
+  |                ^

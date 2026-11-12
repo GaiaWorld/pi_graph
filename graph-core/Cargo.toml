@@ -5,6 +5,8 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_core"
 keywords.workspace = true
 description = "Storage-independent graph capability traits and views"
 
@@ -12,5 +14,7 @@ description = "Storage-independent graph capability traits and views"
 name = "graph_core"
 
 [dependencies]
+pi_result.workspace = true
+thiserror.workspace = true
 fixedbitset.workspace = true
 gat-lending-iterator.workspace = true

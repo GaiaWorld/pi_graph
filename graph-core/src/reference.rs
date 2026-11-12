@@ -218,14 +218,20 @@ impl<N, D> NodeReference<N, D> {
 impl<N: Copy, D: Deref> NodeRef for NodeReference<N, D> {
     type NodeId = N;
     type Weight = D::Target;
+    /// # 用途
+    /// 返回构造时的节点身份，不修改引用对象或图。
     fn id(&self) -> N {
         self.id
     }
+    /// # 用途
+    /// 返回节点数据的共享借用，有效期受本次 self 借用及所持 Guard 约束。
     fn weight(&self) -> &Self::Weight {
         &self.data
     }
 }
 impl<N: Copy, D: DerefMut> NodeRefMut for NodeReference<N, D> {
+    /// # 用途
+    /// 返回节点数据的独占借用，不延长 Guard 生命周期，不自动维护属性索引。
     fn weight_mut(&mut self) -> &mut Self::Weight {
         &mut self.data
     }
@@ -257,20 +263,30 @@ impl<N: Copy, E: Copy, D: Deref> EdgeRef for EdgeReference<N, E, D> {
     type NodeId = N;
     type EdgeId = E;
     type Weight = D::Target;
+    /// # 用途
+    /// 返回构造时的边身份，不修改引用对象或图。
     fn id(&self) -> E {
         self.id
     }
+    /// # 用途
+    /// 返回当前引用视图的源节点身份，不改变边方向或图。
     fn source(&self) -> N {
         self.source
     }
+    /// # 用途
+    /// 返回当前引用视图的目标节点身份，不改变边方向或图。
     fn target(&self) -> N {
         self.target
     }
+    /// # 用途
+    /// 返回边数据的共享借用，有效期受本次 self 借用及所持 Guard 约束。
     fn weight(&self) -> &Self::Weight {
         &self.data
     }
 }
 impl<N: Copy, E: Copy, D: DerefMut> EdgeRefMut for EdgeReference<N, E, D> {
+    /// # 用途
+    /// 返回边数据的独占借用，不改变身份、端点或拓扑，不自动维护属性索引。
     fn weight_mut(&mut self) -> &mut Self::Weight {
         &mut self.data
     }

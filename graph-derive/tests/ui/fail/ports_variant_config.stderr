@@ -1,0 +1,5 @@
+error: 公共配置须声明在类型上
+ --> tests/ui/fail/ports_variant_config.rs:3:14
+  |
+3 | enum Model { #[ports(value_type = u8)] Value }
+  |              ^^^^^^^^^^^^^^^^^^^^^^^^^

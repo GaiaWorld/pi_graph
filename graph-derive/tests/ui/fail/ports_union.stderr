@@ -1,0 +1,5 @@
+error: NodePorts 不支持 union
+ --> tests/ui/fail/ports_union.rs:3:1
+  |
+3 | union Model { value: u8 }
+  | ^^^^^

@@ -5,6 +5,16 @@
 //! 同一 Walker 必须始终用于同一拓扑，起点必须是有效节点。
 //! 两次 next 之间可在访问集合的借用约束内修改业务数据；拓扑变更后须重建 Walker。
 pub use graph_core::Project;
+pub mod async_query;
+pub mod async_walker;
+pub use async_query::{AsyncEdgeSearch, AsyncNodeSearch};
+pub use async_walker::{AsyncBfs, AsyncDfs, AsyncWalker};
+pub mod builders;
+pub use builders::{PredicateExt, PropertyQueryExt};
+pub mod ordered;
+pub use ordered::{All, Ordered, SortDirection};
+pub mod property_query;
+pub use property_query::{And, Equal, Or, PropertyQuery, Range};
 pub mod query;
 pub use query::{EdgeSearch, NodeSearch};
 pub mod search;

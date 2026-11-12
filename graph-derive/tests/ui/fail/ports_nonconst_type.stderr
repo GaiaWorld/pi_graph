@@ -1,0 +1,12 @@
+error[E0015]: cannot call non-const function `runtime_type` in constants
+ --> tests/ui/fail/ports_nonconst_type.rs:4:22
+  |
+4 | #[input(id = 1, ty = runtime_type())]
+  |                      ^^^^^^^^^^^^^^
+  |
+note: function `runtime_type` is not const
+ --> tests/ui/fail/ports_nonconst_type.rs:1:1
+  |
+1 | fn runtime_type() -> u8 { 1 }
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+  = note: calls in constants are limited to constant functions, tuple structs and tuple variants

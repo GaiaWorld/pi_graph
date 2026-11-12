@@ -3,6 +3,44 @@ use graph_core::{GraphBase, OutNeighbors, VisitMap};
 use std::collections::{HashSet, VecDeque};
 use std::hash::Hash;
 
+impl<G: GraphBase + ?Sized, W: Walker<G>> WalkerIter<'_, G, W> {
+    pub(super) fn iter_next_inner(&mut self) -> Option<G::NodeId> {
+        iter_next(self)
+    }
+}
+impl<N: Copy + Eq + Hash> Bfs<N> {
+    pub(super) fn bfs_new_inner(start: N) -> Self {
+        bfs_new(start)
+    }
+}
+impl<N: Copy, M: VisitMap<N>> Bfs<N, M> {
+    pub(super) fn bfs_with_visit_map_inner(start: N, map: M) -> Self {
+        bfs_with_visit_map(start, map)
+    }
+    pub(super) fn bfs_next_inner<G: OutNeighbors<NodeId = N> + ?Sized>(
+        &mut self,
+        graph: &G,
+    ) -> Option<N> {
+        bfs_next(self, graph)
+    }
+}
+impl<N: Copy + Eq + Hash> Dfs<N> {
+    pub(super) fn dfs_new_inner(start: N) -> Self {
+        dfs_new(start)
+    }
+}
+impl<N: Copy, M: VisitMap<N>> Dfs<N, M> {
+    pub(super) fn dfs_with_visit_map_inner(start: N, map: M) -> Self {
+        dfs_with_visit_map(start, map)
+    }
+    pub(super) fn dfs_next_inner<G: OutNeighbors<NodeId = N> + ?Sized>(
+        &mut self,
+        graph: &G,
+    ) -> Option<N> {
+        dfs_next(self, graph)
+    }
+}
+
 pub(super) fn bfs_with_visit_map<N: Copy, M: VisitMap<N>>(start: N, mut map: M) -> Bfs<N, M> {
     map.visit(start);
     Bfs {

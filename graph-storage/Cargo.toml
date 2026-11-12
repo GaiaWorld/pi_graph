@@ -5,6 +5,8 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_storage"
 keywords.workspace = true
 description = "Sparse slot-map and dense vector directed graph storage"
 
@@ -12,6 +14,8 @@ description = "Sparse slot-map and dense vector directed graph storage"
 name = "graph_storage"
 
 [dependencies]
+pi_result.workspace = true
+thiserror.workspace = true
 graph-core.workspace = true
 graph-query.workspace = true
 fixedbitset.workspace = true

@@ -10,25 +10,38 @@ pub mod capabilities;
 pub mod core;
 
 pub mod access;
+pub mod async_access;
+pub mod async_visit;
 pub mod base;
 pub mod batch;
 mod borrowed;
 pub mod edit;
 pub mod index;
 pub mod mutation;
+pub mod ordered;
+pub mod port;
 pub mod project;
+pub mod property;
 pub mod reference;
 pub mod snapshot;
 pub mod visit;
 
 pub use access::*;
+pub use async_access::AsyncNodeAccess;
+pub use async_visit::{AsyncCursor, AsyncOutNeighbors};
 pub use base::*;
 pub use batch::*;
 pub use core::ReadGraph;
 pub use edit::*;
 pub use index::*;
 pub use mutation::*;
+pub use ordered::{OrderedOutEdges, ReorderOutEdges};
+pub use port::*;
 pub use project::{Project, ProjectMut};
+pub use property::{
+    EdgeProperty, IndexKind, IndexOverride, PropertyIndexConfig, PropertyIndexDefaults,
+    PropertyKey, PropertyReplace,
+};
 pub use reference::*;
 pub use snapshot::GraphSnapshot;
 pub use visit::*;

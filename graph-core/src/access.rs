@@ -1,5 +1,12 @@
 use crate::GraphBase;
 use crate::{EdgeRef, EdgeRefMut, NodeRef, NodeRefMut};
+
+/// 同一读取期间，节点对象、边对象及入边迭代器可嵌套取得并同时存活的语义能力。
+/// 保证在同一线程重复读取同一或不同节点／边时，不因已存活的只读对象死锁或借用冲突。
+/// 调用方仍须保持拓扑与端口定义稳定；不保证快照、无 I/O、多线程安全或无资源上限。
+/// 不放宽可写借用规则，不承诺用户代码 panic 恢复；实现者须验证锁及借用策略。
+/// 不按父 trait 自动实现；仅供确实需要组合读取的消费者使用。
+pub trait CoexistingGraphRead: NodeAccess + EdgeAccess + crate::InEdges {}
 /// 按身份取得可缺省属性的边引用，与 EdgeAccess 平级。
 /// 同时实现 EdgeEndpoints/EdgeAccess 时，边存在性与端点一致，普通属性对应 Some。
 pub trait OptionalEdgeAccess: GraphBase {

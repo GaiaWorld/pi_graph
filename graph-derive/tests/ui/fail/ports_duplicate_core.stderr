@@ -1,0 +1,5 @@
+error: 重复 core
+ --> tests/ui/fail/ports_duplicate_core.rs:3:9
+  |
+3 | #[graph(core = graph_core)]
+  |         ^^^^

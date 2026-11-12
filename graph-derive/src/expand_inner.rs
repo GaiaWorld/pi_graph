@@ -9,6 +9,15 @@ use syn::{
     Path, Type,
 };
 
+// 根导出原样传入编译器 token；转换及角色映射在此完成，生成协议经配对壳调用。
+pub(crate) fn node_ext(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    super::derive(input.into(), ModelKind::Node).into()
+}
+
+pub(crate) fn edge_ext(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    super::derive(input.into(), ModelKind::Edge).into()
+}
+
 pub(super) fn derive(input: TokenStream, _kind: ModelKind) -> TokenStream {
     syn::parse2(input)
         .and_then(expand)

@@ -9,5 +9,6 @@ pub use crate::batch::{
 pub use crate::edit::{GraphInsert, GraphRemove};
 pub use crate::index::{DenseNodeIndex, NodeIndexable, VisitMap, Visitable};
 pub use crate::mutation::{IndexedNodeMut, MutationListener, NodeProperty, NodePropertyChanged};
+pub use crate::ordered::{OrderedOutEdges, ReorderOutEdges};
 pub use crate::reference::{EdgeRefMut, NodeRefMut, OptionalEdgeRefMut};
 pub use crate::snapshot::GraphSnapshot;

@@ -21,31 +21,43 @@ pub struct SelectedEdges<S> {
     pub selection: S,
 }
 impl<Id> Selection<Id> for AllNodes {
+    /// # 用途
+    /// 接受任意身份并返回 true，不检查底层存在性、不修改状态。
     fn contains(&self, _id: Id) -> bool {
         true
     }
 }
 impl<Id> Selection<Id> for AllEdges {
+    /// # 用途
+    /// 接受任意身份并返回 true，不检查底层存在性、不修改状态。
     fn contains(&self, _id: Id) -> bool {
         true
     }
 }
 impl<Id, F: Fn(Id) -> bool> Selection<Id> for Predicate<F> {
+    /// # 用途
+    /// id 为待查身份；委托当前选择策略返回是否选中，不修改图，谓词 panic 原样传播。
     fn contains(&self, id: Id) -> bool {
         (self.predicate)(id)
     }
 }
 impl<Id, S: Selection<Id>> Selection<Id> for SelectedEdges<S> {
+    /// # 用途
+    /// id 为待查身份；委托当前选择策略返回是否选中，不修改图，谓词 panic 原样传播。
     fn contains(&self, id: Id) -> bool {
         self.selection.contains(id)
     }
 }
 impl<Id: Eq + Hash> Selection<Id> for HashSet<Id> {
+    /// # 用途
+    /// id 为待查身份；委托当前选择策略返回是否选中，不修改图，谓词 panic 原样传播。
     fn contains(&self, id: Id) -> bool {
         HashSet::contains(self, &id)
     }
 }
 impl<Id, S: Selection<Id> + ?Sized> Selection<Id> for &S {
+    /// # 用途
+    /// id 为待查身份；委托当前选择策略返回是否选中，不修改图，谓词 panic 原样传播。
     fn contains(&self, id: Id) -> bool {
         (**self).contains(id)
     }

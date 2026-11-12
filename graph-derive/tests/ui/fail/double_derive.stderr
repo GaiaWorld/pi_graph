@@ -90,7 +90,7 @@ error[E0119]: conflicting implementations of trait `Eq` for type `BadLabel`
   |          |
   |          first implementation here
 
-error[E0119]: conflicting implementations of trait `Hash` for type `BadLabel`
+error[E0119]: conflicting implementations of trait `std::hash::Hash` for type `BadLabel`
  --> tests/ui/fail/double_derive.rs:1:33
   |
 1 | #[derive(graph_derive::NodeExt, graph_derive::EdgeExt)] enum Bad { A }

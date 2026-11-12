@@ -11,7 +11,12 @@
 //! 名称转换使用 heck 的 snake_case；原始标识符去除 r# 后参与组合，访问器按需用 raw ident。
 //! 生成项内部冲突须在源位置诊断；同模块外部项冲突由 Rust 编译器诊断，不声称宏可扫描模块。
 //! 仅 enum 可派生；重复使用两种宏、struct/union、不支持或重复的 graph 参数均编译失败。
-//! #[graph(core = path)] 仅 enum 级覆盖运行时路径；默认按 pi_graph_core 包名解析依赖重命名。
+//! 共用 enum 级 #[graph(core = path, query = path, index = path)]；各参数独立可选。
+//! Ext 仅使用 core；query/index 必须解析为合法 Rust Path 但不解析依赖、不生成引用，
+//! 因而仅用 Ext 不需要新增运行时依赖。未知参数和跨多个 graph 属性的重复参数均报错。
+//! core 默认按 pi_graph_core 包名解析依赖重命名。
+//! 设计已确认、扩展尚未实现：expand_inner.rs::runtime 当前仅支持 core，既有行为保留。
+//! query/index 的支持及消费者/诊断验收属于待实现范围，当前输入仍会被拒绝。
 //! 路径规则：显式覆盖优先；FoundCrate::Name 若为未重命名包键 pi_graph_core，生成 ::graph_core；
 //! 真正重命名依赖使用其 extern 名（连字符规范为下划线）。Itself 仅在运行时库目标使用 crate，
 //! 同包独立测试/示例通过显式 graph(core=graph_core) 覆盖，不将测试 crate 当作运行时库。
@@ -27,7 +32,7 @@
 //! 不注册 index 属性，不生成字段索引、查询 DSL 或 walker 方法。
 use proc_macro2::TokenStream;
 #[path = "expand_inner.rs"]
-mod expand_inner;
+pub(crate) mod expand_inner;
 /// 业务角色；两类宏生成相同模型访问能力，不产生存储依赖。
 #[derive(Clone, Copy)]
 pub(crate) enum ModelKind {
@@ -36,6 +41,7 @@ pub(crate) enum ModelKind {
     /// 边业务模型。
     Edge,
 }
+/// # 用途
 /// input 为完整 derive token，kind 为角色；返回生成声明或带源位置的 compile_error。
 /// 不更改源 enum，不执行 I/O 写入，不创建图或索引；非法输入不得通过 panic 报错。
 /// 生成代码使用的唯一协议为本模块头部契约及 graph_core::Project/ProjectMut。

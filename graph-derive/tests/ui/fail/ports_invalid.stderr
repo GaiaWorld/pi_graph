@@ -1,0 +1,41 @@
+error: 同方向端口编号重复
+ --> tests/ui/fail/ports_invalid.rs:6:1
+  |
+6 | #[input(id = 1, ty = 2)]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: array 仅允许在输入上声明一次
+  --> tests/ui/fail/ports_invalid.rs:11:26
+   |
+11 | #[output(id = 1, ty = 1, array)]
+   |                          ^^^^^
+
+error: 缺少 #[ports(value_type = Type)]
+  --> tests/ui/fail/ports_invalid.rs:15:8
+   |
+15 | struct Missing;
+   |        ^^^^^^^
+
+error: expected integer literal
+  --> tests/ui/fail/ports_invalid.rs:19:14
+   |
+19 | #[input(id = "bad", ty = 1)]
+   |              ^^^^^
+
+error: expected string literal
+  --> tests/ui/fail/ports_invalid.rs:24:32
+   |
+24 | #[input(id = 1, ty = 1, name = 9)]
+   |                                ^
+
+error: 未知端口参数
+  --> tests/ui/fail/ports_invalid.rs:29:25
+   |
+29 | #[input(id = 1, ty = 1, surprise)]
+   |                         ^^^^^^^^
+
+error: 端口属性位置无效
+  --> tests/ui/fail/ports_invalid.rs:34:16
+   |
+34 | struct Field { #[input(id = 1, ty = 1)] value: u8 }
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^

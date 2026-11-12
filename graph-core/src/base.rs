@@ -9,6 +9,8 @@ pub trait GraphBase {
 }
 
 /// 可选的拓扑版本能力；每次拓扑变更都应改变版本。
+/// 实现 ReorderOutEdges 时，逻辑出邻接顺序的实际变化也必须改变版本；
+/// 无操作重排不改变版本，业务权重修改仍不要求改变版本。
 /// 现有 Walker 不自动读取该能力，也不据此支持拓扑变更。
 pub trait GraphVersion: GraphBase {
     /// 同一图的拓扑版本标识；只能用于该后端保证的比较区间。

@@ -1,0 +1,72 @@
+error[E0310]: the parameter type `R` may not live long enough
+ --> tests/ui/fail/ports_view_escape.rs:9:16
+  |
+9 |     let port = view.input_port(1).unwrap();
+  |                ^^^^^^^^^^^^^^^^^^
+  |                |
+  |                the parameter type `R` must be valid for the static lifetime...
+  |                ...so that the type `R` will meet its required lifetime bounds
+  |
+help: consider adding an explicit lifetime bound
+  |
+6 |     R: NodeRef + 'static,
+  |                +++++++++
+
+error[E0310]: the associated type `<R as NodeRef>::Weight` may not live long enough
+ --> tests/ui/fail/ports_view_escape.rs:9:16
+  |
+9 |     let port = view.input_port(1).unwrap();
+  |                ^^^^^^^^^^^^^^^^^^
+  |                |
+  |                the associated type `<R as NodeRef>::Weight` must be valid for the static lifetime...
+  |                ...so that the type `<R as NodeRef>::Weight` will meet its required lifetime bounds
+  |
+help: consider adding an explicit lifetime bound
+  |
+7 |     R::Weight: NodePorts<PortId = u32>, <R as NodeRef>::Weight: 'static
+  |                                         +++++++++++++++++++++++++++++++
+
+error[E0310]: the associated type `<R as NodeRef>::Weight` may not live long enough
+ --> tests/ui/fail/ports_view_escape.rs:9:16
+  |
+9 |     let port = view.input_port(1).unwrap();
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |                |
+  |                the associated type `<R as NodeRef>::Weight` must be valid for the static lifetime...
+  |                ...so that the type `<R as NodeRef>::Weight` will meet its required lifetime bounds
+  |
+help: consider adding an explicit lifetime bound
+  |
+7 |     R::Weight: NodePorts<PortId = u32>, <R as NodeRef>::Weight: 'static
+  |                                         +++++++++++++++++++++++++++++++
+
+error[E0310]: the associated type `<R as NodeRef>::Weight` may not live long enough
+  --> tests/ui/fail/ports_view_escape.rs:10:5
+   |
+10 |     port.value_type()
+   |     ^^^^^^^^^^^^^^^^^
+   |     |
+   |     the associated type `<R as NodeRef>::Weight` must be valid for the static lifetime...
+   |     ...so that the type `<R as NodeRef>::Weight` will meet its required lifetime bounds
+   |
+help: consider adding an explicit lifetime bound
+   |
+ 7 |     R::Weight: NodePorts<PortId = u32>, <R as NodeRef>::Weight: 'static
+   |                                         +++++++++++++++++++++++++++++++
+
+error[E0515]: cannot return value referencing local variable `port`
+  --> tests/ui/fail/ports_view_escape.rs:10:5
+   |
+10 |     port.value_type()
+   |     ----^^^^^^^^^^^^^
+   |     |
+   |     returns a value referencing data owned by the current function
+   |     `port` is borrowed here
+
+error[E0515]: cannot return value referencing function parameter `view`
+  --> tests/ui/fail/ports_view_escape.rs:10:5
+   |
+ 9 |     let port = view.input_port(1).unwrap();
+   |                ---- `view` is borrowed here
+10 |     port.value_type()
+   |     ^^^^^^^^^^^^^^^^^ returns a value referencing data owned by the current function

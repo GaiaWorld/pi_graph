@@ -246,6 +246,8 @@ pub trait ValueMapper<T: ?Sized> {
 }
 impl<T: ?Sized, U, F: Fn(&T) -> U> ValueMapper<T> for F {
     type Output = U;
+    /// # 用途
+    /// value 为本次只读输入；调用映射闭包返回独立结果，panic 原样传播。
     fn map(&self, value: &T) -> U {
         self(value)
     }

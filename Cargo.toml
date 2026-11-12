@@ -1,9 +1,9 @@
 [workspace]
-members = ["graph-core", "graph-adaptor", "graph-algo", "graph-query", "graph-storage", "graph-derive"]
+members = ["graph-core", "graph-adaptor", "graph-algo", "graph-query", "graph-storage", "graph-derive", "graph-index"]
 resolver = "2"
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 authors = ["zmythleo <zmythleo@gmail.com>"]
 edition = "2021"
 repository = "https://github.com/GaiaWorld/pi_graph"
@@ -11,12 +11,15 @@ license = "MIT OR Apache-2.0"
 keywords = ["pi", "dag", "graph"]
 
 [workspace.dependencies]
-pi_slotmap = "0.5"
-pi_slot_deque = "0.5"
-graph-storage = { package = "pi_graph_storage", path = "graph-storage", version = "0.5" }
+pi_result = "0.1"
+thiserror = "2.0"
+pi_slotmap = "0.6"
+pi_slot_deque = "0.6"
+graph-storage = { package = "pi_graph_storage", path = "graph-storage", version = "0.6" }
 fixedbitset = "0.5"
-graph-adaptor = { package = "pi_graph_adaptor", path = "graph-adaptor", version = "0.5" }
+graph-adaptor = { package = "pi_graph_adaptor", path = "graph-adaptor", version = "0.6" }
 gat-lending-iterator = "0.1"
-graph-core = { package = "pi_graph_core", path = "graph-core", version = "0.5" }
-graph-query = { package = "pi_graph_query", path = "graph-query", version = "0.5" }
-graph-algo = { package = "pi_graph_algo", path = "graph-algo", version = "0.5" }
+graph-core = { package = "pi_graph_core", path = "graph-core", version = "0.6" }
+graph-query = { package = "pi_graph_query", path = "graph-query", version = "0.6" }
+graph-index = { package = "pi_graph_index", path = "graph-index", version = "0.6" }
+graph-algo = { package = "pi_graph_algo", path = "graph-algo", version = "0.6" }

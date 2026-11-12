@@ -1,0 +1,5 @@
+error: Self in macro tokens is unsupported; use the explicit enum type instead
+ --> tests/ui/fail/ports_macro_self.rs:6:38
+  |
+6 | struct Model<T: Bound<identity_type!(Self)>> { value: T }
+  |                                      ^^^^

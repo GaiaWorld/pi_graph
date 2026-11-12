@@ -5,6 +5,8 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_derive"
 keywords.workspace = true
 description = "Derive macros for typed graph models"
 
@@ -13,14 +15,14 @@ name = "graph_derive"
 proc-macro = true
 
 [dependencies]
-proc-macro2 = "1"
-quote = "1"
-syn = { version = "2", features = ["full", "visit-mut"] }
-proc-macro-crate = "3"
+proc-macro2 = "1.0"
+quote = "1.0"
+syn = { version = "2.0", features = ["full", "visit-mut"] }
+proc-macro-crate = "3.5"
 heck = "0.5"
 
 [dev-dependencies]
 graph-core.workspace = true
 graph-storage.workspace = true
 graph-query.workspace = true
-trybuild = "1"
+trybuild = "1.0"

@@ -3,3 +3,8 @@ error: cannot find attribute `index` in this scope
   |
 1 | #[derive(graph_derive::NodeExt)] enum Bad { A { #[index] x: u8 } }
   |                                                   ^^^^^
+  |
+help: `index` is an attribute that can be used by the derive macros `EdgeProperties` and `NodeProperties`, you might be missing a `derive` attribute
+  |
+1 | #[derive(graph_derive::NodeExt)] #[derive(EdgeProperties, NodeProperties)]
+  |                                  +++++++++++++++++++++++++++++++++++++++++

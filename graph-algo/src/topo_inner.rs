@@ -3,6 +3,17 @@ use graph_core::{NodeIds, OutNeighbors};
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
 
+impl<N> TopoWorkspace<N> {
+    pub(super) fn workspace_new_inner() -> Self {
+        workspace_new()
+    }
+}
+impl<N> CycleError<N> {
+    pub(super) fn format_cycle_inner(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        format_cycle(self, f)
+    }
+}
+
 pub(super) fn workspace_new<N>() -> TopoWorkspace<N> {
     TopoWorkspace {
         _nodes: Vec::new(),

@@ -20,7 +20,7 @@ pub struct TopoWorkspace<N> {
 impl<N> TopoWorkspace<N> {
     /// 创建空工作区，不读取图、不预分配与节点数有关的容量。
     pub fn new() -> Self {
-        topo_inner::workspace_new()
+        Self::workspace_new_inner()
     }
 }
 impl<N> Default for TopoWorkspace<N> {
@@ -60,7 +60,7 @@ pub struct CycleError<N> {
 impl<N: fmt::Debug> fmt::Display for CycleError<N> {
     /// f：错误文本写入目标；输出剩余节点数，转发格式器写入错误。
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        topo_inner::format_cycle(self, f)
+        self.format_cycle_inner(f)
     }
 }
 impl<N: fmt::Debug> std::error::Error for CycleError<N> {}

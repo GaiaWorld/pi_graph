@@ -1,0 +1,5 @@
+error: enum 端口须声明在变体上
+ --> tests/ui/fail/ports_enum_position.rs:3:1
+  |
+3 | #[input(id = 1, ty = 1)]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^

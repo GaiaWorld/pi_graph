@@ -432,808 +432,962 @@ fn border_slot<T: GridTopology>(
     (contains(extent, first) || contains(extent, second)).then(|| canonical(first, second))
 }
 
-pub(super) fn square4_directions() -> &'static [SquareDir4] {
-    &[
-        SquareDir4::Up,
-        SquareDir4::Right,
-        SquareDir4::Down,
-        SquareDir4::Left,
-    ]
-}
-
-pub(super) fn square4_offset(_direction: SquareDir4) -> (i32, i32) {
-    match _direction {
-        SquareDir4::Up => (0, -1),
-        SquareDir4::Right => (1, 0),
-        SquareDir4::Down => (0, 1),
-        SquareDir4::Left => (-1, 0),
+impl Square4 {
+    pub(super) fn square4_directions_inner() -> &'static [SquareDir4] {
+        &[
+            SquareDir4::Up,
+            SquareDir4::Right,
+            SquareDir4::Down,
+            SquareDir4::Left,
+        ]
     }
 }
 
-pub(super) fn square4_opposite(_direction: SquareDir4) -> SquareDir4 {
-    match _direction {
-        SquareDir4::Up => SquareDir4::Down,
-        SquareDir4::Right => SquareDir4::Left,
-        SquareDir4::Down => SquareDir4::Up,
-        SquareDir4::Left => SquareDir4::Right,
+impl Square4 {
+    pub(super) fn square4_offset_inner(_direction: SquareDir4) -> (i32, i32) {
+        match _direction {
+            SquareDir4::Up => (0, -1),
+            SquareDir4::Right => (1, 0),
+            SquareDir4::Down => (0, 1),
+            SquareDir4::Left => (-1, 0),
+        }
     }
 }
 
-pub(super) fn square4_has_border(_direction: SquareDir4) -> bool {
-    true
-}
-
-pub(super) fn square4_block_from_fn<V, F: FnMut(usize) -> V>(_init: F) -> [V; 4] {
-    std::array::from_fn(_init)
-}
-
-pub(super) fn square4_block_get<V>(_block: &[V; 4], _slot: usize) -> Option<&V> {
-    _block.get(_slot)
-}
-
-pub(super) fn square4_block_get_mut<V>(_block: &mut [V; 4], _slot: usize) -> Option<&mut V> {
-    _block.get_mut(_slot)
-}
-
-pub(super) fn square8_directions() -> &'static [SquareDir8] {
-    &[
-        SquareDir8::Up,
-        SquareDir8::UpRight,
-        SquareDir8::Right,
-        SquareDir8::DownRight,
-        SquareDir8::Down,
-        SquareDir8::DownLeft,
-        SquareDir8::Left,
-        SquareDir8::UpLeft,
-    ]
-}
-
-pub(super) fn square8_offset(_direction: SquareDir8) -> (i32, i32) {
-    match _direction {
-        SquareDir8::Up => (0, -1),
-        SquareDir8::UpRight => (1, -1),
-        SquareDir8::Right => (1, 0),
-        SquareDir8::DownRight => (1, 1),
-        SquareDir8::Down => (0, 1),
-        SquareDir8::DownLeft => (-1, 1),
-        SquareDir8::Left => (-1, 0),
-        SquareDir8::UpLeft => (-1, -1),
+impl Square4 {
+    pub(super) fn square4_opposite_inner(_direction: SquareDir4) -> SquareDir4 {
+        match _direction {
+            SquareDir4::Up => SquareDir4::Down,
+            SquareDir4::Right => SquareDir4::Left,
+            SquareDir4::Down => SquareDir4::Up,
+            SquareDir4::Left => SquareDir4::Right,
+        }
     }
 }
 
-pub(super) fn square8_opposite(_direction: SquareDir8) -> SquareDir8 {
-    match _direction {
-        SquareDir8::Up => SquareDir8::Down,
-        SquareDir8::UpRight => SquareDir8::DownLeft,
-        SquareDir8::Right => SquareDir8::Left,
-        SquareDir8::DownRight => SquareDir8::UpLeft,
-        SquareDir8::Down => SquareDir8::Up,
-        SquareDir8::DownLeft => SquareDir8::UpRight,
-        SquareDir8::Left => SquareDir8::Right,
-        SquareDir8::UpLeft => SquareDir8::DownRight,
+impl Square4 {
+    pub(super) fn square4_has_border_inner(_direction: SquareDir4) -> bool {
+        true
     }
 }
 
-pub(super) fn square8_has_border(_direction: SquareDir8) -> bool {
-    matches!(
-        _direction,
-        SquareDir8::Up | SquareDir8::Right | SquareDir8::Down | SquareDir8::Left
-    )
-}
-
-pub(super) fn square8_block_from_fn<V, F: FnMut(usize) -> V>(_init: F) -> [V; 4] {
-    std::array::from_fn(_init)
-}
-
-pub(super) fn square8_block_get<V>(_block: &[V; 4], _slot: usize) -> Option<&V> {
-    _block.get(_slot)
-}
-
-pub(super) fn square8_block_get_mut<V>(_block: &mut [V; 4], _slot: usize) -> Option<&mut V> {
-    _block.get_mut(_slot)
-}
-
-pub(super) fn hex6_directions() -> &'static [HexDir6] {
-    &[
-        HexDir6::QPositive,
-        HexDir6::QPositiveRNegative,
-        HexDir6::RNegative,
-        HexDir6::QNegative,
-        HexDir6::QNegativeRPositive,
-        HexDir6::RPositive,
-    ]
-}
-
-pub(super) fn hex6_offset(_direction: HexDir6) -> (i32, i32) {
-    match _direction {
-        HexDir6::QPositive => (1, 0),
-        HexDir6::QPositiveRNegative => (1, -1),
-        HexDir6::RNegative => (0, -1),
-        HexDir6::QNegative => (-1, 0),
-        HexDir6::QNegativeRPositive => (-1, 1),
-        HexDir6::RPositive => (0, 1),
+impl Square4 {
+    pub(super) fn square4_block_from_fn_inner<V, F: FnMut(usize) -> V>(_init: F) -> [V; 4] {
+        std::array::from_fn(_init)
     }
 }
 
-pub(super) fn hex6_opposite(_direction: HexDir6) -> HexDir6 {
-    match _direction {
-        HexDir6::QPositive => HexDir6::QNegative,
-        HexDir6::QPositiveRNegative => HexDir6::QNegativeRPositive,
-        HexDir6::RNegative => HexDir6::RPositive,
-        HexDir6::QNegative => HexDir6::QPositive,
-        HexDir6::QNegativeRPositive => HexDir6::QPositiveRNegative,
-        HexDir6::RPositive => HexDir6::RNegative,
+impl Square4 {
+    pub(super) fn square4_block_get_inner<V>(_block: &[V; 4], _slot: usize) -> Option<&V> {
+        _block.get(_slot)
     }
 }
 
-pub(super) fn hex6_has_border(_direction: HexDir6) -> bool {
-    true
+impl Square4 {
+    pub(super) fn square4_block_get_mut_inner<V>(
+        _block: &mut [V; 4],
+        _slot: usize,
+    ) -> Option<&mut V> {
+        _block.get_mut(_slot)
+    }
 }
 
-pub(super) fn hex6_block_from_fn<V, F: FnMut(usize) -> V>(_init: F) -> [V; 3] {
-    std::array::from_fn(_init)
+impl Square8 {
+    pub(super) fn square8_directions_inner() -> &'static [SquareDir8] {
+        &[
+            SquareDir8::Up,
+            SquareDir8::UpRight,
+            SquareDir8::Right,
+            SquareDir8::DownRight,
+            SquareDir8::Down,
+            SquareDir8::DownLeft,
+            SquareDir8::Left,
+            SquareDir8::UpLeft,
+        ]
+    }
 }
 
-pub(super) fn hex6_block_get<V>(_block: &[V; 3], _slot: usize) -> Option<&V> {
-    _block.get(_slot)
+impl Square8 {
+    pub(super) fn square8_offset_inner(_direction: SquareDir8) -> (i32, i32) {
+        match _direction {
+            SquareDir8::Up => (0, -1),
+            SquareDir8::UpRight => (1, -1),
+            SquareDir8::Right => (1, 0),
+            SquareDir8::DownRight => (1, 1),
+            SquareDir8::Down => (0, 1),
+            SquareDir8::DownLeft => (-1, 1),
+            SquareDir8::Left => (-1, 0),
+            SquareDir8::UpLeft => (-1, -1),
+        }
+    }
 }
 
-pub(super) fn hex6_block_get_mut<V>(_block: &mut [V; 3], _slot: usize) -> Option<&mut V> {
-    _block.get_mut(_slot)
+impl Square8 {
+    pub(super) fn square8_opposite_inner(_direction: SquareDir8) -> SquareDir8 {
+        match _direction {
+            SquareDir8::Up => SquareDir8::Down,
+            SquareDir8::UpRight => SquareDir8::DownLeft,
+            SquareDir8::Right => SquareDir8::Left,
+            SquareDir8::DownRight => SquareDir8::UpLeft,
+            SquareDir8::Down => SquareDir8::Up,
+            SquareDir8::DownLeft => SquareDir8::UpRight,
+            SquareDir8::Left => SquareDir8::Right,
+            SquareDir8::UpLeft => SquareDir8::DownRight,
+        }
+    }
 }
 
-pub(super) fn shared_value<E>(_value: &E, _reverse: bool) -> &E {
-    _value
-}
-pub(super) fn shared_value_mut<E>(_value: &mut E, _reverse: bool) -> &mut E {
-    _value
-}
-
-pub(super) fn bidirectional_value<E>(_value: &[E; 2], _reverse: bool) -> &E {
-    &_value[usize::from(_reverse)]
-}
-pub(super) fn bidirectional_value_mut<E>(_value: &mut [E; 2], _reverse: bool) -> &mut E {
-    &mut _value[usize::from(_reverse)]
-}
-pub(super) fn edge_optional<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _id: GridLink<T::Direction>,
-) -> Option<OptionalEdgeReference<GridCoord, GridLink<T::Direction>, &E>> {
-    let (source, target) = endpoints(_graph, _id)?;
-    Some(OptionalEdgeReference::new(
-        _id,
-        source,
-        target,
-        outgoing_border(_graph, source, _id.direction),
-    ))
-}
-pub(super) fn edge_optional_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _id: GridLink<T::Direction>,
-) -> Option<OptionalEdgeReference<GridCoord, GridLink<T::Direction>, &mut E>> {
-    let (source, target) = endpoints(_graph, _id)?;
-    Some(OptionalEdgeReference::new(
-        _id,
-        source,
-        target,
-        outgoing_border_mut(_graph, source, _id.direction),
-    ))
-}
-pub(super) fn search_optional_edges<'a, N, E, M: EdgeMode, Q: Fn(Option<&E>) -> bool + ?Sized>(
-    _graph: &'a GridGraph<N, E, Square8, M>,
-    _query: &'a Q,
-) -> Result<GridMatches<'a, N, E, Square8, M, Q, GridLink<SquareDir8>>, std::convert::Infallible> {
-    Ok(GridMatches {
-        ids: links(_graph),
-        query: _query,
-    })
-}
-pub(super) fn optional_link_match_next<N, E, M: EdgeMode, Q: Fn(Option<&E>) -> bool + ?Sized>(
-    _iter: &mut GridMatches<'_, N, E, Square8, M, Q, GridLink<SquareDir8>>,
-) -> Option<GridLink<SquareDir8>> {
-    let graph = _iter.ids.graph;
-    let query = _iter.query;
-    _iter.ids.find(|&id| {
-        query(
-            edge_optional(graph, id)
-                .expect("valid link iterator")
-                .weight(),
+impl Square8 {
+    pub(super) fn square8_has_border_inner(_direction: SquareDir8) -> bool {
+        matches!(
+            _direction,
+            SquareDir8::Up | SquareDir8::Right | SquareDir8::Down | SquareDir8::Left
         )
-    })
-}
-pub(super) fn edge<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _id: GridLink<T::Direction>,
-) -> Option<EdgeReference<GridCoord, GridLink<T::Direction>, &E>> {
-    let (source, target) = endpoints(_graph, _id)?;
-    Some(EdgeReference::new(
-        _id,
-        source,
-        target,
-        outgoing_border(_graph, source, _id.direction)?,
-    ))
-}
-pub(super) fn edge_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _id: GridLink<T::Direction>,
-) -> Option<EdgeReference<GridCoord, GridLink<T::Direction>, &mut E>> {
-    let (source, target) = endpoints(_graph, _id)?;
-    Some(EdgeReference::new(
-        _id,
-        source,
-        target,
-        outgoing_border_mut(_graph, source, _id.direction)?,
-    ))
-}
-pub(super) fn search_edges<'a, N, E, T: GridTopology, M: EdgeMode, Q: Fn(&E) -> bool + ?Sized>(
-    _graph: &'a GridGraph<N, E, T, M>,
-    _query: &'a Q,
-) -> Result<GridMatches<'a, N, E, T, M, Q, GridLink<T::Direction>>, std::convert::Infallible> {
-    Ok(GridMatches {
-        ids: links(_graph),
-        query: _query,
-    })
-}
-pub(super) fn link_match_next<N, E, T: GridTopology, M: EdgeMode, Q: Fn(&E) -> bool + ?Sized>(
-    _iter: &mut GridMatches<'_, N, E, T, M, Q, GridLink<T::Direction>>,
-) -> Option<GridLink<T::Direction>> {
-    let graph = _iter.ids.graph;
-    let query = _iter.query;
-    _iter
-        .ids
-        .find(|&id| query(edge(graph, id).expect("physical link iterator").weight()))
-}
-pub(super) fn new<N, E, T: GridTopology, M: EdgeMode>(
-    _width: usize,
-    _height: usize,
-) -> Result<GridGraph<N, E, T, M>, GridBuildError>
-where
-    N: Default,
-    M::Value<E>: Default,
-{
-    from_fn(
-        _width,
-        _height,
-        |_| N::default(),
-        |_| M::Value::<E>::default(),
-    )
+    }
 }
 
-pub(super) fn from_fn<N, E, T: GridTopology, M: EdgeMode, F, B>(
-    _width: usize,
-    _height: usize,
-    _tile_init: F,
-    _border_init: B,
-) -> Result<GridGraph<N, E, T, M>, GridBuildError>
-where
-    F: FnMut(Option<GridCoord>) -> N,
-    B: FnMut(Option<BorderId>) -> M::Value<E>,
-{
-    if _width == 0 || _height == 0 {
-        return Err(GridBuildError::EmptyExtent);
+impl Square8 {
+    pub(super) fn square8_block_from_fn_inner<V, F: FnMut(usize) -> V>(_init: F) -> [V; 4] {
+        std::array::from_fn(_init)
     }
-    if _width > i32::MAX as usize || _height > i32::MAX as usize {
-        return Err(GridBuildError::CoordinateOverflow);
-    }
-    let overflow = || GridBuildError::CapacityOverflow;
-    let columns = _width.checked_add(1).ok_or_else(overflow)? / 2;
-    let rows = _height.checked_add(1).ok_or_else(overflow)? / 2;
-    let tile_blocks_count = columns.checked_mul(rows).ok_or_else(overflow)?;
-    tile_blocks_count.checked_mul(4).ok_or_else(overflow)?;
-    let anchors = _width
-        .checked_add(1)
-        .and_then(|w| _height.checked_add(1).and_then(|h| w.checked_mul(h)))
-        .ok_or_else(overflow)?;
-    let edge_blocks_count = if T::HEXAGONAL {
-        anchors
-    } else {
-        anchors.checked_add(1).ok_or_else(overflow)? / 2
-    };
-    edge_blocks_count
-        .checked_mul(T::EDGE_SLOTS)
-        .ok_or_else(overflow)?;
-    checked_counts::<T>(_width, _height)?;
-    check_bytes::<[N; 4]>(tile_blocks_count)?;
-    check_bytes::<T::EdgeBlock<M::Value<E>>>(edge_blocks_count)?;
-    let mut tile_blocks = Vec::new();
-    let mut edge_blocks = Vec::new();
-    tile_blocks
-        .try_reserve_exact(tile_blocks_count)
-        .map_err(GridBuildError::AllocationFailed)?;
-    edge_blocks
-        .try_reserve_exact(edge_blocks_count)
-        .map_err(GridBuildError::AllocationFailed)?;
-    let extent = GridExtent {
-        width: _width,
-        height: _height,
-    };
-    let mut tile_init = _tile_init;
-    let mut border_init = _border_init;
-    for block in 0..tile_blocks_count {
-        tile_blocks.push(std::array::from_fn(|slot| {
-            // Padding coordinates may equal i32::MAX, but never exceed it.
-            let coord = physical_coord(columns, block * 4 + slot);
-            tile_init(contains(&extent, coord).then_some(coord))
-        }));
-    }
-    for block in 0..edge_blocks_count {
-        edge_blocks.push(T::block_from_fn(|slot| {
-            border_init(border_slot::<T>(&extent, block, slot))
-        }));
-    }
-    Ok(GridGraph {
-        extent,
-        tile_blocks,
-        edge_blocks,
-        marker: PhantomData,
-    })
 }
 
-pub(super) fn coord_next<N, E, T: GridTopology, M: EdgeMode>(
-    _iter: &mut GridIter<'_, N, E, T, M, GridCoord>,
-) -> Option<GridCoord> {
-    match _iter.kind {
-        GridIteration::Tiles => {
-            while _iter.cursor < node_bound(_iter.graph) {
-                let i = _iter.cursor;
-                _iter.cursor += 1;
-                if let Some(c) = node_at_index(_iter.graph, i) {
-                    return Some(c);
-                }
-            }
-            None
-        }
-        GridIteration::Adjacent { coord, .. } => {
-            while let Some(&d) = T::directions().get(_iter.direction) {
-                _iter.direction += 1;
-                if let Some(c) = neighbor(_iter.graph, coord, d) {
-                    return Some(c);
-                }
-            }
-            None
-        }
-        _ => None,
+impl Square8 {
+    pub(super) fn square8_block_get_inner<V>(_block: &[V; 4], _slot: usize) -> Option<&V> {
+        _block.get(_slot)
     }
 }
-pub(super) fn border_next<N, E, T: GridTopology, M: EdgeMode>(
-    _iter: &mut GridIter<'_, N, E, T, M, BorderId>,
-) -> Option<BorderId> {
-    if !matches!(_iter.kind, GridIteration::Borders) {
-        return None;
+
+impl Square8 {
+    pub(super) fn square8_block_get_mut_inner<V>(
+        _block: &mut [V; 4],
+        _slot: usize,
+    ) -> Option<&mut V> {
+        _block.get_mut(_slot)
     }
-    while _iter.cursor < _iter.graph.edge_blocks.len() * T::EDGE_SLOTS {
-        let i = _iter.cursor;
-        _iter.cursor += 1;
-        if let Some(id) =
-            border_slot::<T>(&_iter.graph.extent, i / T::EDGE_SLOTS, i % T::EDGE_SLOTS)
-        {
-            return Some(id);
+}
+
+impl Hex6 {
+    pub(super) fn hex6_directions_inner() -> &'static [HexDir6] {
+        &[
+            HexDir6::QPositive,
+            HexDir6::QPositiveRNegative,
+            HexDir6::RNegative,
+            HexDir6::QNegative,
+            HexDir6::QNegativeRPositive,
+            HexDir6::RPositive,
+        ]
+    }
+}
+
+impl Hex6 {
+    pub(super) fn hex6_offset_inner(_direction: HexDir6) -> (i32, i32) {
+        match _direction {
+            HexDir6::QPositive => (1, 0),
+            HexDir6::QPositiveRNegative => (1, -1),
+            HexDir6::RNegative => (0, -1),
+            HexDir6::QNegative => (-1, 0),
+            HexDir6::QNegativeRPositive => (-1, 1),
+            HexDir6::RPositive => (0, 1),
         }
     }
-    None
 }
-pub(super) fn link_next<N, E, T: GridTopology, M: EdgeMode>(
-    _iter: &mut GridIter<'_, N, E, T, M, GridLink<T::Direction>>,
-) -> Option<GridLink<T::Direction>> {
-    match _iter.kind {
-        GridIteration::Links => {
-            while _iter.cursor < node_bound(_iter.graph) {
-                if let Some(source) = node_at_index(_iter.graph, _iter.cursor) {
-                    while let Some(&direction) = T::directions().get(_iter.direction) {
-                        _iter.direction += 1;
-                        if neighbor(_iter.graph, source, direction).is_some() {
-                            return Some(GridLink { source, direction });
-                        }
+
+impl Hex6 {
+    pub(super) fn hex6_opposite_inner(_direction: HexDir6) -> HexDir6 {
+        match _direction {
+            HexDir6::QPositive => HexDir6::QNegative,
+            HexDir6::QPositiveRNegative => HexDir6::QNegativeRPositive,
+            HexDir6::RNegative => HexDir6::RPositive,
+            HexDir6::QNegative => HexDir6::QPositive,
+            HexDir6::QNegativeRPositive => HexDir6::QPositiveRNegative,
+            HexDir6::RPositive => HexDir6::RNegative,
+        }
+    }
+}
+
+impl Hex6 {
+    pub(super) fn hex6_has_border_inner(_direction: HexDir6) -> bool {
+        true
+    }
+}
+
+impl Hex6 {
+    pub(super) fn hex6_block_from_fn_inner<V, F: FnMut(usize) -> V>(_init: F) -> [V; 3] {
+        std::array::from_fn(_init)
+    }
+}
+
+impl Hex6 {
+    pub(super) fn hex6_block_get_inner<V>(_block: &[V; 3], _slot: usize) -> Option<&V> {
+        _block.get(_slot)
+    }
+}
+
+impl Hex6 {
+    pub(super) fn hex6_block_get_mut_inner<V>(_block: &mut [V; 3], _slot: usize) -> Option<&mut V> {
+        _block.get_mut(_slot)
+    }
+}
+
+impl Shared {
+    pub(super) fn shared_value_inner<E>(_value: &E, _reverse: bool) -> &E {
+        _value
+    }
+}
+impl Shared {
+    pub(super) fn shared_value_mut_inner<E>(_value: &mut E, _reverse: bool) -> &mut E {
+        _value
+    }
+}
+
+impl Bidirectional {
+    pub(super) fn bidirectional_value_inner<E>(_value: &[E; 2], _reverse: bool) -> &E {
+        &_value[usize::from(_reverse)]
+    }
+}
+impl Bidirectional {
+    pub(super) fn bidirectional_value_mut_inner<E>(_value: &mut [E; 2], _reverse: bool) -> &mut E {
+        &mut _value[usize::from(_reverse)]
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn edge_optional_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _id: GridLink<T::Direction>,
+    ) -> Option<OptionalEdgeReference<GridCoord, GridLink<T::Direction>, &E>> {
+        let (source, target) = GridGraph::endpoints_inner(_graph, _id)?;
+        Some(OptionalEdgeReference::new(
+            _id,
+            source,
+            target,
+            GridGraph::outgoing_border_inner(_graph, source, _id.direction),
+        ))
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn edge_optional_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _id: GridLink<T::Direction>,
+    ) -> Option<OptionalEdgeReference<GridCoord, GridLink<T::Direction>, &mut E>> {
+        let (source, target) = GridGraph::endpoints_inner(_graph, _id)?;
+        Some(OptionalEdgeReference::new(
+            _id,
+            source,
+            target,
+            GridGraph::outgoing_border_mut_inner(_graph, source, _id.direction),
+        ))
+    }
+}
+impl<N, E, M: EdgeMode> GridGraph<N, E, Square8, M> {
+    pub(super) fn search_optional_edges_inner<'a, Q: Fn(Option<&E>) -> bool + ?Sized>(
+        _graph: &'a GridGraph<N, E, Square8, M>,
+        _query: &'a Q,
+    ) -> Result<GridMatches<'a, N, E, Square8, M, Q, GridLink<SquareDir8>>, std::convert::Infallible>
+    {
+        Ok(GridMatches {
+            ids: GridGraph::links_inner(_graph),
+            query: _query,
+        })
+    }
+}
+impl<'a, N, E, M: EdgeMode, Q: Fn(Option<&E>) -> bool + ?Sized>
+    GridMatches<'a, N, E, Square8, M, Q, GridLink<SquareDir8>>
+{
+    pub(super) fn optional_link_match_next_inner(
+        _iter: &mut GridMatches<'a, N, E, Square8, M, Q, GridLink<SquareDir8>>,
+    ) -> Option<GridLink<SquareDir8>> {
+        let graph = _iter.ids.graph;
+        let query = _iter.query;
+        _iter.ids.find(|&id| {
+            query(
+                GridGraph::edge_optional_inner(graph, id)
+                    .expect("valid link iterator")
+                    .weight(),
+            )
+        })
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn edge_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _id: GridLink<T::Direction>,
+    ) -> Option<EdgeReference<GridCoord, GridLink<T::Direction>, &E>> {
+        let (source, target) = GridGraph::endpoints_inner(_graph, _id)?;
+        Some(EdgeReference::new(
+            _id,
+            source,
+            target,
+            GridGraph::outgoing_border_inner(_graph, source, _id.direction)?,
+        ))
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn edge_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _id: GridLink<T::Direction>,
+    ) -> Option<EdgeReference<GridCoord, GridLink<T::Direction>, &mut E>> {
+        let (source, target) = GridGraph::endpoints_inner(_graph, _id)?;
+        Some(EdgeReference::new(
+            _id,
+            source,
+            target,
+            GridGraph::outgoing_border_mut_inner(_graph, source, _id.direction)?,
+        ))
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn search_edges_inner<'a, Q: Fn(&E) -> bool + ?Sized>(
+        _graph: &'a GridGraph<N, E, T, M>,
+        _query: &'a Q,
+    ) -> Result<GridMatches<'a, N, E, T, M, Q, GridLink<T::Direction>>, std::convert::Infallible>
+    {
+        Ok(GridMatches {
+            ids: GridGraph::links_inner(_graph),
+            query: _query,
+        })
+    }
+}
+impl<'a, N, E, M: EdgeMode, T: GridTopology, Q: Fn(&E) -> bool + ?Sized>
+    GridMatches<'a, N, E, T, M, Q, GridLink<T::Direction>>
+{
+    pub(super) fn link_match_next_inner(
+        _iter: &mut GridMatches<'a, N, E, T, M, Q, GridLink<T::Direction>>,
+    ) -> Option<GridLink<T::Direction>> {
+        let graph = _iter.ids.graph;
+        let query = _iter.query;
+        _iter.ids.find(|&id| {
+            query(
+                GridGraph::edge_inner(graph, id)
+                    .expect("physical link iterator")
+                    .weight(),
+            )
+        })
+    }
+}
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn new_inner(
+        _width: usize,
+        _height: usize,
+    ) -> Result<GridGraph<N, E, T, M>, GridBuildError>
+    where
+        N: Default,
+        M::Value<E>: Default,
+    {
+        GridGraph::from_fn_inner(
+            _width,
+            _height,
+            |_| N::default(),
+            |_| M::Value::<E>::default(),
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn from_fn_inner<F, B>(
+        _width: usize,
+        _height: usize,
+        _tile_init: F,
+        _border_init: B,
+    ) -> Result<GridGraph<N, E, T, M>, GridBuildError>
+    where
+        F: FnMut(Option<GridCoord>) -> N,
+        B: FnMut(Option<BorderId>) -> M::Value<E>,
+    {
+        if _width == 0 || _height == 0 {
+            return Err(GridBuildError::EmptyExtent);
+        }
+        if _width > i32::MAX as usize || _height > i32::MAX as usize {
+            return Err(GridBuildError::CoordinateOverflow);
+        }
+        let overflow = || GridBuildError::CapacityOverflow;
+        let columns = _width.checked_add(1).ok_or_else(overflow)? / 2;
+        let rows = _height.checked_add(1).ok_or_else(overflow)? / 2;
+        let tile_blocks_count = columns.checked_mul(rows).ok_or_else(overflow)?;
+        tile_blocks_count.checked_mul(4).ok_or_else(overflow)?;
+        let anchors = _width
+            .checked_add(1)
+            .and_then(|w| _height.checked_add(1).and_then(|h| w.checked_mul(h)))
+            .ok_or_else(overflow)?;
+        let edge_blocks_count = if T::HEXAGONAL {
+            anchors
+        } else {
+            anchors.checked_add(1).ok_or_else(overflow)? / 2
+        };
+        edge_blocks_count
+            .checked_mul(T::EDGE_SLOTS)
+            .ok_or_else(overflow)?;
+        checked_counts::<T>(_width, _height)?;
+        check_bytes::<[N; 4]>(tile_blocks_count)?;
+        check_bytes::<T::EdgeBlock<M::Value<E>>>(edge_blocks_count)?;
+        let mut tile_blocks = Vec::new();
+        let mut edge_blocks = Vec::new();
+        tile_blocks
+            .try_reserve_exact(tile_blocks_count)
+            .map_err(GridBuildError::AllocationFailed)?;
+        edge_blocks
+            .try_reserve_exact(edge_blocks_count)
+            .map_err(GridBuildError::AllocationFailed)?;
+        let extent = GridExtent {
+            width: _width,
+            height: _height,
+        };
+        let mut tile_init = _tile_init;
+        let mut border_init = _border_init;
+        for block in 0..tile_blocks_count {
+            tile_blocks.push(std::array::from_fn(|slot| {
+                // Padding coordinates may equal i32::MAX, but never exceed it.
+                let coord = physical_coord(columns, block * 4 + slot);
+                tile_init(contains(&extent, coord).then_some(coord))
+            }));
+        }
+        for block in 0..edge_blocks_count {
+            edge_blocks.push(T::block_from_fn(|slot| {
+                border_init(border_slot::<T>(&extent, block, slot))
+            }));
+        }
+        Ok(GridGraph {
+            extent,
+            tile_blocks,
+            edge_blocks,
+            marker: PhantomData,
+        })
+    }
+}
+
+impl<'a, N, E, M: EdgeMode, T: GridTopology> GridIter<'a, N, E, T, M, GridCoord> {
+    pub(super) fn coord_next_inner(
+        _iter: &mut GridIter<'a, N, E, T, M, GridCoord>,
+    ) -> Option<GridCoord> {
+        match _iter.kind {
+            GridIteration::Tiles => {
+                while _iter.cursor < GridGraph::node_bound_inner(_iter.graph) {
+                    let i = _iter.cursor;
+                    _iter.cursor += 1;
+                    if let Some(c) = GridGraph::node_at_index_inner(_iter.graph, i) {
+                        return Some(c);
                     }
                 }
-                _iter.cursor += 1;
-                _iter.direction = 0;
+                None
             }
-            None
-        }
-        GridIteration::Adjacent { coord, incoming } => {
-            while let Some(&direction) = T::directions().get(_iter.direction) {
-                _iter.direction += 1;
-                if let Some(other) = neighbor(_iter.graph, coord, direction) {
-                    return Some(if incoming {
-                        GridLink {
-                            source: other,
-                            direction: T::opposite(direction),
-                        }
-                    } else {
-                        GridLink {
-                            source: coord,
-                            direction,
-                        }
-                    });
+            GridIteration::Adjacent { coord, .. } => {
+                while let Some(&d) = T::directions().get(_iter.direction) {
+                    _iter.direction += 1;
+                    if let Some(c) = GridGraph::neighbor_inner(_iter.graph, coord, d) {
+                        return Some(c);
+                    }
                 }
+                None
             }
-            None
+            _ => None,
         }
-        _ => None,
+    }
+}
+impl<'a, N, E, M: EdgeMode, T: GridTopology> GridIter<'a, N, E, T, M, BorderId> {
+    pub(super) fn border_next_inner(
+        _iter: &mut GridIter<'a, N, E, T, M, BorderId>,
+    ) -> Option<BorderId> {
+        if !matches!(_iter.kind, GridIteration::Borders) {
+            return None;
+        }
+        while _iter.cursor < _iter.graph.edge_blocks.len() * T::EDGE_SLOTS {
+            let i = _iter.cursor;
+            _iter.cursor += 1;
+            if let Some(id) =
+                border_slot::<T>(&_iter.graph.extent, i / T::EDGE_SLOTS, i % T::EDGE_SLOTS)
+            {
+                return Some(id);
+            }
+        }
+        None
+    }
+}
+impl<'a, N, E, M: EdgeMode, T: GridTopology> GridIter<'a, N, E, T, M, GridLink<T::Direction>> {
+    pub(super) fn link_next_inner(
+        _iter: &mut GridIter<'a, N, E, T, M, GridLink<T::Direction>>,
+    ) -> Option<GridLink<T::Direction>> {
+        match _iter.kind {
+            GridIteration::Links => {
+                while _iter.cursor < GridGraph::node_bound_inner(_iter.graph) {
+                    if let Some(source) = GridGraph::node_at_index_inner(_iter.graph, _iter.cursor)
+                    {
+                        while let Some(&direction) = T::directions().get(_iter.direction) {
+                            _iter.direction += 1;
+                            if GridGraph::neighbor_inner(_iter.graph, source, direction).is_some() {
+                                return Some(GridLink { source, direction });
+                            }
+                        }
+                    }
+                    _iter.cursor += 1;
+                    _iter.direction = 0;
+                }
+                None
+            }
+            GridIteration::Adjacent { coord, incoming } => {
+                while let Some(&direction) = T::directions().get(_iter.direction) {
+                    _iter.direction += 1;
+                    if let Some(other) = GridGraph::neighbor_inner(_iter.graph, coord, direction) {
+                        return Some(if incoming {
+                            GridLink {
+                                source: other,
+                                direction: T::opposite(direction),
+                            }
+                        } else {
+                            GridLink {
+                                source: coord,
+                                direction,
+                            }
+                        });
+                    }
+                }
+                None
+            }
+            _ => None,
+        }
     }
 }
 
-pub(super) fn tile_match_next<
-    'a,
-    N,
-    E,
-    T: GridTopology,
-    M: EdgeMode,
-    Q: Fn(&N) -> bool + ?Sized,
->(
-    _iter: &mut GridMatches<'a, N, E, T, M, Q, GridCoord>,
-) -> Option<GridCoord> {
-    let graph = _iter.ids.graph;
-    let query = _iter.query;
-    _iter
-        .ids
-        .find(|&id| query(tile(graph, id).expect("valid tile iterator")))
+impl<'a, N, E, M: EdgeMode, T: GridTopology, Q: Fn(&N) -> bool + ?Sized>
+    GridMatches<'a, N, E, T, M, Q, GridCoord>
+{
+    pub(super) fn tile_match_next_inner(
+        _iter: &mut GridMatches<'a, N, E, T, M, Q, GridCoord>,
+    ) -> Option<GridCoord> {
+        let graph = _iter.ids.graph;
+        let query = _iter.query;
+        _iter
+            .ids
+            .find(|&id| query(GridGraph::tile_inner(graph, id).expect("valid tile iterator")))
+    }
 }
 
-pub(super) fn border_match_next<
-    'a,
-    N,
-    E,
-    T: GridTopology,
-    M: EdgeMode,
-    Q: Fn(&M::Value<E>) -> bool + ?Sized,
->(
-    _iter: &mut GridMatches<'a, N, E, T, M, Q, BorderId>,
-) -> Option<BorderId> {
-    let graph = _iter.ids.graph;
-    let query = _iter.query;
-    _iter
-        .ids
-        .find(|&id| query(border_by_id(graph, id).expect("valid border iterator")))
+impl<'a, N, E, M: EdgeMode, T: GridTopology, Q: Fn(&M::Value<E>) -> bool + ?Sized>
+    GridMatches<'a, N, E, T, M, Q, BorderId>
+{
+    pub(super) fn border_match_next_inner(
+        _iter: &mut GridMatches<'a, N, E, T, M, Q, BorderId>,
+    ) -> Option<BorderId> {
+        let graph = _iter.ids.graph;
+        let query = _iter.query;
+        _iter.ids.find(|&id| {
+            query(GridGraph::border_by_id_inner(graph, id).expect("valid border iterator"))
+        })
+    }
 }
 
-pub(super) fn width<N, E, T: GridTopology, M: EdgeMode>(_graph: &GridGraph<N, E, T, M>) -> usize {
-    _graph.extent.width
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn width_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        _graph.extent.width
+    }
 }
 
-pub(super) fn height<N, E, T: GridTopology, M: EdgeMode>(_graph: &GridGraph<N, E, T, M>) -> usize {
-    _graph.extent.height
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn height_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        _graph.extent.height
+    }
 }
 
-pub(super) fn tile_count<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> usize {
-    width(_graph) * height(_graph)
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn tile_count_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        GridGraph::width_inner(_graph) * GridGraph::height_inner(_graph)
+    }
 }
 
-pub(super) fn border_count<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> usize {
-    checked_counts::<T>(width(_graph), height(_graph))
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn border_count_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        checked_counts::<T>(
+            GridGraph::width_inner(_graph),
+            GridGraph::height_inner(_graph),
+        )
         .expect("validated extent")
         .1
+    }
 }
 
-pub(super) fn link_count<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> usize {
-    checked_counts::<T>(width(_graph), height(_graph))
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn link_count_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        checked_counts::<T>(
+            GridGraph::width_inner(_graph),
+            GridGraph::height_inner(_graph),
+        )
         .expect("validated extent")
         .2
-}
-
-pub(super) fn node_bound<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> usize {
-    _graph.tile_blocks.len() * 4
-}
-
-pub(super) fn tiles<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> GridIter<'_, N, E, T, M, GridCoord> {
-    make_iter(_graph, GridIteration::Tiles)
-}
-
-pub(super) fn borders<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> GridIter<'_, N, E, T, M, BorderId> {
-    make_iter(_graph, GridIteration::Borders)
-}
-
-pub(super) fn links<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
-    make_iter(_graph, GridIteration::Links)
-}
-
-pub(super) fn node_ids<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> GridIter<'_, N, E, T, M, GridCoord> {
-    tiles(_graph)
-}
-
-pub(super) fn edge_ids<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
-    links(_graph)
-}
-
-pub(super) fn out_neighbors<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _node: GridCoord,
-) -> GridIter<'_, N, E, T, M, GridCoord> {
-    make_iter(
-        _graph,
-        GridIteration::Adjacent {
-            coord: _node,
-            incoming: false,
-        },
-    )
-}
-
-pub(super) fn in_neighbors<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _node: GridCoord,
-) -> GridIter<'_, N, E, T, M, GridCoord> {
-    make_iter(
-        _graph,
-        GridIteration::Adjacent {
-            coord: _node,
-            incoming: true,
-        },
-    )
-}
-
-pub(super) fn out_edges<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _node: GridCoord,
-) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
-    make_iter(
-        _graph,
-        GridIteration::Adjacent {
-            coord: _node,
-            incoming: false,
-        },
-    )
-}
-
-pub(super) fn in_edges<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _node: GridCoord,
-) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
-    make_iter(
-        _graph,
-        GridIteration::Adjacent {
-            coord: _node,
-            incoming: true,
-        },
-    )
-}
-
-pub(super) fn border_by_id<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _id: BorderId,
-) -> Option<&M::Value<E>> {
-    let (coord, direction) = border_side::<N, E, T, M>(_graph, _id)?;
-    border(_graph, coord, direction)
-}
-
-pub(super) fn border_by_id_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _id: BorderId,
-) -> Option<&mut M::Value<E>> {
-    let (coord, direction) = border_side::<N, E, T, M>(_graph, _id)?;
-    border_mut(_graph, coord, direction)
-}
-
-pub(super) fn outgoing_border<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-    _direction: T::Direction,
-) -> Option<&E> {
-    let (da, db) = T::offset(_direction);
-    let other = GridCoord {
-        a: _coord.a.checked_add(da)?,
-        b: _coord.b.checked_add(db)?,
-    };
-    let reverse = (_coord.a, _coord.b) > (other.a, other.b);
-    Some(M::value(border(_graph, _coord, _direction)?, reverse))
-}
-
-pub(super) fn outgoing_border_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-    _direction: T::Direction,
-) -> Option<&mut E> {
-    let (da, db) = T::offset(_direction);
-    let other = GridCoord {
-        a: _coord.a.checked_add(da)?,
-        b: _coord.b.checked_add(db)?,
-    };
-    let reverse = (_coord.a, _coord.b) > (other.a, other.b);
-    Some(M::value_mut(
-        border_mut(_graph, _coord, _direction)?,
-        reverse,
-    ))
-}
-
-pub(super) fn node<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _id: GridCoord,
-) -> Option<NodeReference<GridCoord, &N>> {
-    Some(NodeReference::new(_id, tile(_graph, _id)?))
-}
-
-pub(super) fn node_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _id: GridCoord,
-) -> Option<NodeReference<GridCoord, &mut N>> {
-    Some(NodeReference::new(_id, tile_mut(_graph, _id)?))
-}
-
-pub(super) fn endpoints<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _edge: GridLink<T::Direction>,
-) -> Option<(GridCoord, GridCoord)> {
-    Some((
-        _edge.source,
-        neighbor(_graph, _edge.source, _edge.direction)?,
-    ))
-}
-
-pub(super) fn to_index<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _node: GridCoord,
-) -> usize {
-    assert!(contains(&_graph.extent, _node), "invalid grid coordinate");
-    let a = _node.a as usize;
-    let b = _node.b as usize;
-    ((b / 2) * width(_graph).div_ceil(2) + a / 2) * 4 + (b % 2) * 2 + a % 2
-}
-
-pub(super) fn node_at_index<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _index: usize,
-) -> Option<GridCoord> {
-    if _index >= node_bound(_graph) {
-        return None;
-    }
-    let coord = physical_coord(width(_graph).div_ceil(2), _index);
-    contains(&_graph.extent, coord).then_some(coord)
-}
-
-pub(super) fn to_dense<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _id: GridCoord,
-) -> Option<usize> {
-    if !contains(&_graph.extent, _id) {
-        return None;
-    }
-    let a = _id.a as usize;
-    let b = _id.b as usize;
-    let band_height = (height(_graph) - b / 2 * 2).min(2);
-    let block_width = (width(_graph) - a / 2 * 2).min(2);
-    Some((b / 2) * 2 * width(_graph) + (a / 2) * 2 * band_height + (b % 2) * block_width + a % 2)
-}
-
-pub(super) fn node_at_dense<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _index: usize,
-) -> Option<GridCoord> {
-    if _index >= tile_count(_graph) {
-        return None;
-    }
-    let w = width(_graph);
-    let band = _index / (w * 2);
-    let band_height = (height(_graph) - band * 2).min(2);
-    let within = _index % (w * 2);
-    let column = within / (band_height * 2);
-    let block_width = (w - column * 2).min(2);
-    let slot = within % (band_height * 2);
-    Some(GridCoord {
-        a: (column * 2 + slot % block_width) as i32,
-        b: (band * 2 + slot / block_width) as i32,
-    })
-}
-
-pub(super) fn visit_map<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> std::collections::HashSet<GridCoord> {
-    std::collections::HashSet::new()
-}
-
-pub(super) fn version<N, E, T: GridTopology, M: EdgeMode>(_graph: &GridGraph<N, E, T, M>) -> () {
-    ()
-}
-
-pub(super) fn snapshot<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-) -> Result<&GridGraph<N, E, T, M>, std::convert::Infallible> {
-    Ok(_graph)
-}
-
-pub(super) fn search_tiles<'a, N, E, T: GridTopology, M: EdgeMode, Q: Fn(&N) -> bool + ?Sized>(
-    _graph: &'a GridGraph<N, E, T, M>,
-    _query: &'a Q,
-) -> GridMatches<'a, N, E, T, M, Q, GridCoord> {
-    GridMatches {
-        ids: tiles(_graph),
-        query: _query,
     }
 }
 
-pub(super) fn search_borders<
-    'a,
-    N,
-    E,
-    T: GridTopology,
-    M: EdgeMode,
-    Q: Fn(&M::Value<E>) -> bool + ?Sized,
->(
-    _graph: &'a GridGraph<N, E, T, M>,
-    _query: &'a Q,
-) -> GridMatches<'a, N, E, T, M, Q, BorderId> {
-    GridMatches {
-        ids: borders(_graph),
-        query: _query,
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_bound_inner(_graph: &GridGraph<N, E, T, M>) -> usize {
+        _graph.tile_blocks.len() * 4
     }
 }
 
-pub(super) fn search_nodes<'a, N, E, T: GridTopology, M: EdgeMode, Q: Fn(&N) -> bool + ?Sized>(
-    _graph: &'a GridGraph<N, E, T, M>,
-    _query: &'a Q,
-) -> Result<GridMatches<'a, N, E, T, M, Q, GridCoord>, std::convert::Infallible> {
-    Ok(search_tiles(_graph, _query))
-}
-
-pub(super) fn tile<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-) -> Option<&N> {
-    if !contains(&_graph.extent, _coord) {
-        return None;
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn tiles_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> GridIter<'_, N, E, T, M, GridCoord> {
+        make_iter(_graph, GridIteration::Tiles)
     }
-    let index = to_index(_graph, _coord);
-    Some(&_graph.tile_blocks[index / 4][index % 4])
 }
 
-pub(super) fn tile_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-) -> Option<&mut N> {
-    if !contains(&_graph.extent, _coord) {
-        return None;
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn borders_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> GridIter<'_, N, E, T, M, BorderId> {
+        make_iter(_graph, GridIteration::Borders)
     }
-    let index = to_index(_graph, _coord);
-    Some(&mut _graph.tile_blocks[index / 4][index % 4])
 }
 
-pub(super) fn neighbor<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-    _direction: T::Direction,
-) -> Option<GridCoord> {
-    if !contains(&_graph.extent, _coord) {
-        return None;
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn links_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
+        make_iter(_graph, GridIteration::Links)
     }
-    let (a, b) = T::offset(_direction);
-    let target = GridCoord {
-        a: _coord.a.checked_add(a)?,
-        b: _coord.b.checked_add(b)?,
-    };
-    contains(&_graph.extent, target).then_some(target)
 }
 
-pub(super) fn border<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-    _direction: T::Direction,
-) -> Option<&M::Value<E>> {
-    let (block, slot) = border_location::<T>(&_graph.extent, _coord, _direction)?;
-    T::block_get(_graph.edge_blocks.get(block)?, slot)
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_ids_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> GridIter<'_, N, E, T, M, GridCoord> {
+        GridGraph::tiles_inner(_graph)
+    }
 }
 
-pub(super) fn border_mut<N, E, T: GridTopology, M: EdgeMode>(
-    _graph: &mut GridGraph<N, E, T, M>,
-    _coord: GridCoord,
-    _direction: T::Direction,
-) -> Option<&mut M::Value<E>> {
-    let (block, slot) = border_location::<T>(&_graph.extent, _coord, _direction)?;
-    T::block_get_mut(_graph.edge_blocks.get_mut(block)?, slot)
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn edge_ids_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
+        GridGraph::links_inner(_graph)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn out_neighbors_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _node: GridCoord,
+    ) -> GridIter<'_, N, E, T, M, GridCoord> {
+        make_iter(
+            _graph,
+            GridIteration::Adjacent {
+                coord: _node,
+                incoming: false,
+            },
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn in_neighbors_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _node: GridCoord,
+    ) -> GridIter<'_, N, E, T, M, GridCoord> {
+        make_iter(
+            _graph,
+            GridIteration::Adjacent {
+                coord: _node,
+                incoming: true,
+            },
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn out_edges_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _node: GridCoord,
+    ) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
+        make_iter(
+            _graph,
+            GridIteration::Adjacent {
+                coord: _node,
+                incoming: false,
+            },
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn in_edges_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _node: GridCoord,
+    ) -> GridIter<'_, N, E, T, M, GridLink<T::Direction>> {
+        make_iter(
+            _graph,
+            GridIteration::Adjacent {
+                coord: _node,
+                incoming: true,
+            },
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn border_by_id_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _id: BorderId,
+    ) -> Option<&M::Value<E>> {
+        let (coord, direction) = border_side::<N, E, T, M>(_graph, _id)?;
+        GridGraph::border_inner(_graph, coord, direction)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn border_by_id_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _id: BorderId,
+    ) -> Option<&mut M::Value<E>> {
+        let (coord, direction) = border_side::<N, E, T, M>(_graph, _id)?;
+        GridGraph::border_mut_inner(_graph, coord, direction)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn outgoing_border_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+        _direction: T::Direction,
+    ) -> Option<&E> {
+        let (da, db) = T::offset(_direction);
+        let other = GridCoord {
+            a: _coord.a.checked_add(da)?,
+            b: _coord.b.checked_add(db)?,
+        };
+        let reverse = (_coord.a, _coord.b) > (other.a, other.b);
+        Some(M::value(
+            GridGraph::border_inner(_graph, _coord, _direction)?,
+            reverse,
+        ))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn outgoing_border_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+        _direction: T::Direction,
+    ) -> Option<&mut E> {
+        let (da, db) = T::offset(_direction);
+        let other = GridCoord {
+            a: _coord.a.checked_add(da)?,
+            b: _coord.b.checked_add(db)?,
+        };
+        let reverse = (_coord.a, _coord.b) > (other.a, other.b);
+        Some(M::value_mut(
+            GridGraph::border_mut_inner(_graph, _coord, _direction)?,
+            reverse,
+        ))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _id: GridCoord,
+    ) -> Option<NodeReference<GridCoord, &N>> {
+        Some(NodeReference::new(_id, GridGraph::tile_inner(_graph, _id)?))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _id: GridCoord,
+    ) -> Option<NodeReference<GridCoord, &mut N>> {
+        Some(NodeReference::new(
+            _id,
+            GridGraph::tile_mut_inner(_graph, _id)?,
+        ))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn endpoints_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _edge: GridLink<T::Direction>,
+    ) -> Option<(GridCoord, GridCoord)> {
+        Some((
+            _edge.source,
+            GridGraph::neighbor_inner(_graph, _edge.source, _edge.direction)?,
+        ))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn to_index_inner(_graph: &GridGraph<N, E, T, M>, _node: GridCoord) -> usize {
+        assert!(contains(&_graph.extent, _node), "invalid grid coordinate");
+        let a = _node.a as usize;
+        let b = _node.b as usize;
+        ((b / 2) * GridGraph::width_inner(_graph).div_ceil(2) + a / 2) * 4 + (b % 2) * 2 + a % 2
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_at_index_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _index: usize,
+    ) -> Option<GridCoord> {
+        if _index >= GridGraph::node_bound_inner(_graph) {
+            return None;
+        }
+        let coord = physical_coord(GridGraph::width_inner(_graph).div_ceil(2), _index);
+        contains(&_graph.extent, coord).then_some(coord)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn to_dense_inner(_graph: &GridGraph<N, E, T, M>, _id: GridCoord) -> Option<usize> {
+        if !contains(&_graph.extent, _id) {
+            return None;
+        }
+        let a = _id.a as usize;
+        let b = _id.b as usize;
+        let band_height = (GridGraph::height_inner(_graph) - b / 2 * 2).min(2);
+        let block_width = (GridGraph::width_inner(_graph) - a / 2 * 2).min(2);
+        Some(
+            (b / 2) * 2 * GridGraph::width_inner(_graph)
+                + (a / 2) * 2 * band_height
+                + (b % 2) * block_width
+                + a % 2,
+        )
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn node_at_dense_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _index: usize,
+    ) -> Option<GridCoord> {
+        if _index >= GridGraph::tile_count_inner(_graph) {
+            return None;
+        }
+        let w = GridGraph::width_inner(_graph);
+        let band = _index / (w * 2);
+        let band_height = (GridGraph::height_inner(_graph) - band * 2).min(2);
+        let within = _index % (w * 2);
+        let column = within / (band_height * 2);
+        let block_width = (w - column * 2).min(2);
+        let slot = within % (band_height * 2);
+        Some(GridCoord {
+            a: (column * 2 + slot % block_width) as i32,
+            b: (band * 2 + slot / block_width) as i32,
+        })
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn visit_map_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> std::collections::HashSet<GridCoord> {
+        std::collections::HashSet::new()
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn version_inner(_graph: &GridGraph<N, E, T, M>) -> () {
+        ()
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn snapshot_inner(
+        _graph: &GridGraph<N, E, T, M>,
+    ) -> Result<&GridGraph<N, E, T, M>, std::convert::Infallible> {
+        Ok(_graph)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn search_tiles_inner<'a, Q: Fn(&N) -> bool + ?Sized>(
+        _graph: &'a GridGraph<N, E, T, M>,
+        _query: &'a Q,
+    ) -> GridMatches<'a, N, E, T, M, Q, GridCoord> {
+        GridMatches {
+            ids: GridGraph::tiles_inner(_graph),
+            query: _query,
+        }
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn search_borders_inner<'a, Q: Fn(&M::Value<E>) -> bool + ?Sized>(
+        _graph: &'a GridGraph<N, E, T, M>,
+        _query: &'a Q,
+    ) -> GridMatches<'a, N, E, T, M, Q, BorderId> {
+        GridMatches {
+            ids: GridGraph::borders_inner(_graph),
+            query: _query,
+        }
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn search_nodes_inner<'a, Q: Fn(&N) -> bool + ?Sized>(
+        _graph: &'a GridGraph<N, E, T, M>,
+        _query: &'a Q,
+    ) -> Result<GridMatches<'a, N, E, T, M, Q, GridCoord>, std::convert::Infallible> {
+        Ok(GridGraph::search_tiles_inner(_graph, _query))
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn tile_inner(_graph: &GridGraph<N, E, T, M>, _coord: GridCoord) -> Option<&N> {
+        if !contains(&_graph.extent, _coord) {
+            return None;
+        }
+        let index = GridGraph::to_index_inner(_graph, _coord);
+        Some(&_graph.tile_blocks[index / 4][index % 4])
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn tile_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+    ) -> Option<&mut N> {
+        if !contains(&_graph.extent, _coord) {
+            return None;
+        }
+        let index = GridGraph::to_index_inner(_graph, _coord);
+        Some(&mut _graph.tile_blocks[index / 4][index % 4])
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn neighbor_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+        _direction: T::Direction,
+    ) -> Option<GridCoord> {
+        if !contains(&_graph.extent, _coord) {
+            return None;
+        }
+        let (a, b) = T::offset(_direction);
+        let target = GridCoord {
+            a: _coord.a.checked_add(a)?,
+            b: _coord.b.checked_add(b)?,
+        };
+        contains(&_graph.extent, target).then_some(target)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn border_inner(
+        _graph: &GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+        _direction: T::Direction,
+    ) -> Option<&M::Value<E>> {
+        let (block, slot) = border_location::<T>(&_graph.extent, _coord, _direction)?;
+        T::block_get(_graph.edge_blocks.get(block)?, slot)
+    }
+}
+
+impl<N, E, M: EdgeMode, T: GridTopology> GridGraph<N, E, T, M> {
+    pub(super) fn border_mut_inner(
+        _graph: &mut GridGraph<N, E, T, M>,
+        _coord: GridCoord,
+        _direction: T::Direction,
+    ) -> Option<&mut M::Value<E>> {
+        let (block, slot) = border_location::<T>(&_graph.extent, _coord, _direction)?;
+        T::block_get_mut(_graph.edge_blocks.get_mut(block)?, slot)
+    }
 }

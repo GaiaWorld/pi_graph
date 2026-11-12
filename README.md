@@ -1,24 +1,25 @@
 # pi_graph
 
-基于能力 trait 的 Rust 图工作区，当前版本 **0.5.0**。
+基于能力 trait 的 Rust 图工作区，当前版本 **0.6.0**。
 
 | 包名 | Rust 库名 | 职责 |
 |---|---|---|
 | pi_graph_core | graph_core | 身份、访问、邻接、投影、索引和快照协议 |
-| pi_graph_storage | graph_storage | SparseGraph、DenseGraph、GridGraph 存储 |
+| pi_graph_storage | graph_storage | SparseGraph、DenseGraph、GridGraph 与 PortGraph |
 | pi_graph_query | graph_query | 遍历与查询 |
 | pi_graph_algo | graph_algo | 图算法 |
 | pi_graph_adaptor | graph_adaptor | 反向、筛选、映射等视图 |
-| pi_graph_derive | graph_derive | NodeExt、EdgeExt 业务枚举派生宏 |
+| pi_graph_derive | graph_derive | NodeExt、EdgeExt、NodePorts 派生宏 |
+| pi_graph_index | graph_index | 已实现单字段 Hash 索引；多字段协调接口处于设计阶段 |
 
 ## 安装
 
 ```toml
 [dependencies]
-graph-core = { package = "pi_graph_core", version = "0.5" }
-graph-storage = { package = "pi_graph_storage", version = "0.5" }
-graph-query = { package = "pi_graph_query", version = "0.5" }
-graph-derive = { package = "pi_graph_derive", version = "0.5" }
+graph-core = { package = "pi_graph_core", version = "0.6" }
+graph-storage = { package = "pi_graph_storage", version = "0.6" }
+graph-query = { package = "pi_graph_query", version = "0.6" }
+graph-derive = { package = "pi_graph_derive", version = "0.6" }
 ```
 
 过程宏是独立可选依赖，graph-core 不默认引入宏编译依赖。
@@ -69,11 +70,47 @@ NodeExt/EdgeExt 生成标签、变体判断、借用视图和 Project/ProjectMut
 - 普通类型语法中的递归 Self 支持；不透明类型宏 token 含 Self 明确报错，需改写为显式类型。
 - 不提供 #[index]、字段查询 DSL 或 Walker 专用扩展。
 
-## 0.5.0 版本变化
+## 类型化端口图
 
-本次增加公开接口，按中版本升级：0.4.0 → 0.5.0。六个工作区包同步版本与内部依赖。
+```rust
+use graph_core::{NodePorts, PortAccess, PortConnect, PortEndpoint};
+use graph_storage::{PortEdge, PortGraph, SparseGraph};
 
-新增 GridGraph、可缺省边访问协议、ProjectMut 与引用投影转发，以及独立 graph-derive 包。原 0.4 用户升级时应统一内部包的 0.5 依赖，避免将不同版本的 trait 类型混用。
+#[derive(PartialEq, Eq)]
+enum DataType { Number }
+
+#[derive(graph_derive::NodePorts)]
+#[ports(value_type = DataType)]
+enum Node {
+    #[output(id = 0, ty = DataType::Number)]
+    Source,
+    #[input(id = 0, ty = DataType::Number, array, name = "values")]
+    Gather,
+}
+
+let mut graph = PortGraph::try_from_graph(
+    SparseGraph::<Node, PortEdge<(), u32>>::new(),
+).unwrap();
+let source = graph.insert_node(Node::Source).unwrap();
+let target = graph.insert_node(Node::Gather).unwrap();
+graph.connect(
+    PortEndpoint { node: source, port: 0 },
+    PortEndpoint { node: target, port: 0 },
+    (),
+).unwrap();
+let ports = graph.node_ports(target).unwrap();
+assert!(ports.input_port(0).is_some());
+```
+
+端口编号在节点及方向内稳定，名字可选。单值输入最多一条入边；array 输入将每条边的值收集为一个元素，顺序由后端决定。输出可以分发到多个输入，同一完整端点对不能重复连接。实际传值与执行器不在图存储中实现。
+
+动态修改使用 replace_node：已有连接的端口删除或改类型／形态前须断开；删除过的编号不能重用。非空导入从导入时开始记录编号历史，into_inner 会丢弃历史。连接错误使用 pi_result 的类型化报告，current_context 可匹配 PortConnectError，底层原因保留。
+
+## 0.6.0 版本与迁移
+
+本次新增公开端口协议、NodePorts 宏、PortGraph、有序邻接和属性索引接口，按规则从 0.5.0 升到 0.6.0，七个包同步。所有 pi_graph_* 依赖应统一为 0.6，避免跨版本 trait 不兼容。pi_slotmap／pi_slot_deque 升至 0.6，直接依赖要求统一使用 major.minor，不固定 patch；syn 保留 major 2。
+
+本版本包含当前完整工作区：端口、有序邻接、单字段 Hash 索引可用；异步 Walker／存储异步适配、多字段索引协调、属性查询构建器与 NodeProperties／EdgeProperties 仍包含明确失败桩，不能当作可执行能力使用。相应接口只用于设计预览，不能因为文档构建或空测试目标通过而认定已完成。
 
 ## 验证
 
@@ -84,4 +121,4 @@ cargo fmt --all -- --check
 cargo doc --workspace --no-deps
 ```
 
-派生宏验收包含真实图扫描、Guard 生命周期、3 个 compile-pass、25 个 compile-fail 和四种独立路径消费者。设计与验收边界见 design/grid-graph/design.md、design/graph-derive/design.md。
+派生宏验收包含真实图扫描、Guard 生命周期、41 个 UI 样本和四种独立路径消费者。端口设计与验收边界见 design/port-graph/design.md；其他模块见各 design 子目录。

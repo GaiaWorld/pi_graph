@@ -66,9 +66,13 @@ impl<G: NodeIndexable + ?Sized> VisitMap<G::NodeId> for IndexedVisitMap<'_, G> {
 
 // 通用集合适配为独立定义，不承担图遍历主流程，无需另拆实现芯。
 impl<N: Eq + Hash> VisitMap<N> for HashSet<N> {
+    /// # 用途
+    /// node 为待标记身份；首次插入返回 true，重复标记返回 false，仅修改本集合。
     fn visit(&mut self, node: N) -> bool {
         self.insert(node)
     }
+    /// # 用途
+    /// node 为待查询身份；返回是否已标记，不修改集合。
     fn is_visited(&self, node: N) -> bool {
         self.contains(&node)
     }

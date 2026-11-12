@@ -1,5 +1,8 @@
 //! 图共享引用的逐项能力适配；不借 GraphView blanket impl 推断其他能力。
 use crate::*;
+
+// 共享引用保留底层的有序读取保证，不因此获得独占重排权限。
+impl<G: OrderedOutEdges + ?Sized> OrderedOutEdges for &G {}
 impl<G: OptionalEdgeAccess + ?Sized> OptionalEdgeAccess for &G {
     type Edge = G::Edge;
     type EdgeRef<'a>

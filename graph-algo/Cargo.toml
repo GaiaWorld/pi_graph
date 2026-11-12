@@ -5,6 +5,8 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_algo"
 keywords.workspace = true
 description = "Generic algorithms over graph capabilities"
 

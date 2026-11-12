@@ -20,15 +20,19 @@
 
 #[macro_use]
 mod common;
+pub mod async_read;
 mod batch;
+pub use async_read::{SparseAsyncNeighbors, SparseAsyncRead};
 pub mod dense;
 pub mod grid;
+pub mod port_graph;
 pub mod sparse;
 
 pub use common::{GraphError, SlotVisitMap, VecVisitMap};
-pub use dense::{DenseEdgeId, DenseGraph, DenseNodeId};
+pub use dense::{DenseEdgeId, DenseGraph, DenseNodeId, DenseOrderError};
 pub use grid::{
     Bidirectional, BorderId, EdgeMode, GridBuildError, GridCoord, GridGraph, GridIter, GridLink,
     GridMatches, GridTopology, Hex6, HexDir6, Shared, Square4, Square8, SquareDir4, SquareDir8,
 };
-pub use sparse::{SparseEdgeId, SparseGraph, SparseNodeId};
+pub use port_graph::{NodePortsView, PortEdge, PortEdgeView, PortGraph, PortGraphError};
+pub use sparse::{SparseEdgeId, SparseGraph, SparseNodeId, SparseOrderError};

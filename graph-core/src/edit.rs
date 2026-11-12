@@ -1,5 +1,17 @@
 use crate::GraphBase;
 
+/// # 用途
+/// 增强 GraphInsert 的正常错误保证：Err 时全部可观察图状态保持原状，
+/// 包括节点／边身份、属性、邻接顺序、索引和版本；不承诺内存容量或分配器状态不变。
+/// 不包含用户 Drop/Hash/Eq 或分配 panic 的回滚，不按父 trait 自动实现。
+pub trait AtomicGraphInsert: GraphInsert {}
+
+/// # 用途
+/// 增强 GraphRemove 的正常错误保证：Err 时全部可观察图状态保持原状，
+/// 包括节点／边身份、属性、邻接顺序、索引和版本；删除节点及其边是一次原子操作。
+/// 不包含 panic 回滚，不按父 trait 自动实现；不存在元素的成功删除不修改状态。
+pub trait AtomicGraphRemove: GraphRemove {}
+
 /// 插入节点与边；正常返回 Err 时不得留下部分拓扑更新。
 pub trait GraphInsert: GraphBase {
     /// 插入节点时转移给后端的业务数据。

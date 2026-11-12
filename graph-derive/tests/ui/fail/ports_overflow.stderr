@@ -1,0 +1,5 @@
+error: number too large to fit in target type
+ --> tests/ui/fail/ports_overflow.rs:3:14
+  |
+3 | #[input(id = 4294967296, ty = 1)]
+  |              ^^^^^^^^^^

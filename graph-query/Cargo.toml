@@ -5,6 +5,8 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_query"
 keywords.workspace = true
 description = "Resumable graph walkers and queries"
 
