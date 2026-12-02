@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 195" role="img" aria-labelledby="title">
+<title id="title">目标端点（head）：边位置：甲→乙，读取目标端点，节点位置：乙</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#285881"/></marker></defs>
+<style>text{font:16px system-ui,'Microsoft YaHei',sans-serif;text-anchor:middle;fill:#152f4a}.node,.card{stroke:#5279a4;stroke-width:2}.node{fill:#fff}.card{fill:#d9edff}.keep,.skip{stroke:#285881;stroke-width:2;fill:none;marker-end:url(#arrow)}.skip{stroke-dasharray:5 4;opacity:.55}</style>
+<rect width="790" height="195" rx="14" fill="#f8fbff"/>
+<text x="392" y="39">输入边：甲 → 乙</text><circle cx="212" cy="105" r="35" class="node"/><text x="212" y="111">甲</text><circle cx="555" cy="105" r="46" class="card"/><text x="555" y="110">乙</text><path d="M251 105h251" class="keep"/><text x="376" y="92">边的方向</text><text x="555" y="171">target：目标端点</text>
+</svg>

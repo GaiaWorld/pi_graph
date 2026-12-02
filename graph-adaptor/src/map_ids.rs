@@ -1,7 +1,475 @@
 //! 双向身份翻译适配器；不分配存储 ID，不过滤原图，不复制业务数据。
+//!
+//! 未显式保证身份无关的条件不能自动转发：
+//! ```compile_fail
+//! use graph_adaptor::{MapIds,IdMapping};
+//! use graph_core::NodeSearch;
+//! fn unwrapped<G,NM,EM,Q:?Sized>(view:&MapIds<G,NM,EM>,condition:&Q)
+//! where G:NodeSearch<Q>,NM:IdMapping<G::NodeId>,EM:IdMapping<G::EdgeId>{
+//!     let _ = NodeSearch::search_nodes(view,condition);
+//! }
+//! ```
+
+/// # 用途
+/// 显式保证条件匹配与要求的顺序不依赖身份表示；与方向无关/选择无关是独立保证。
+/// 纯属性判断/排序通常适用，含节点/边 ID、源目标身份或按外部 ID 排序的条件不适用。
+/// 底层按原 ID 破同分不自动成为按外部 ID 破同分；构造不验证，错误声明可能产生错误结果。
+pub struct IdentityIndependent<'q, Q: ?Sized> {
+    /// 原条件借用，须覆盖结果使用期，相关属性及条件保持稳定。
+    condition: &'q Q,
+}
+impl<'q, Q: ?Sized> IdentityIndependent<'q, Q> {
+    /// # 用途
+    /// condition 为身份重命名前后匹配和要求顺序均不变的条件；只借用，不执行、不翻译或复制条件。
+    pub fn new(condition: &'q Q) -> Self {
+        Self::identity_independent_new_inner(condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> NodeSearch<IdentityIndependent<'q, Q>> for MapIds<G, NM, EM>
+where
+    G: NodeSearch<Q>,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    type Error = G::Error;
+    type Iter<'a>
+        = TranslatedIds<'a, NM, std::iter::Flatten<std::option::IntoIter<G::Iter<'a>>>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// 原条件交给底层搜索，不重新扫描、不改写条件或重排。
+    /// 结果经 TranslatedIds 翻译节点 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// 不读取额外属性，不缓存结果模型，不改变底层索引选择。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，所有正常执行错误在返回迭代器前报告。
+    fn search_nodes<'a>(
+        &'a self,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<Self::Iter<'a>, Self::Error> {
+        // 设计已确认：取包装原条件交给底层对应搜索。
+        // 底层失败原样保留；成功用稳定节点映射借用包装结果，不预取或二次判定条件。
+        self.search_nodes_translated_inner(condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> EdgeSearch<IdentityIndependent<'q, Q>> for MapIds<G, NM, EM>
+where
+    G: EdgeSearch<Q>,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    type Error = G::Error;
+    type Iter<'a>
+        = TranslatedIds<'a, EM, std::iter::Flatten<std::option::IntoIter<G::Iter<'a>>>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// 原条件交给底层搜索，不重新扫描、不改写条件或重排。
+    /// 结果经 TranslatedIds 翻译边 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// 不读取额外属性，不缓存结果模型，不改变底层索引选择。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，所有正常执行错误在返回迭代器前报告。
+    fn search_edges<'a>(
+        &'a self,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<Self::Iter<'a>, Self::Error> {
+        // 设计已确认：取包装原条件交给底层对应搜索。
+        // 底层失败原样保留；成功用稳定边映射借用包装结果，不预取或二次判定条件。
+        self.search_edges_translated_inner(condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> AdjacentEdgeSearch<IdentityIndependent<'q, Q>> for MapIds<G, NM, EM>
+where
+    G: AdjacentEdgeSearch<Q>,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    type Error = G::Error;
+    type Iter<'a>
+        = TranslatedIds<'a, EM, std::iter::Flatten<std::option::IntoIter<G::Iter<'a>>>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// anchor 为外部节点身份，direction 沿用当前视图方向；无反查为空且不启动底层搜索，命中反查须正向还原，否则 panic。
+    /// 结果经 TranslatedIds 翻译边 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// Both 身份去重及自环一次由底层搜索保证；翻译不改变方向或端点，不读取业务属性。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，所有正常执行错误在返回迭代器前报告。
+    fn search_adjacent_edges<'a>(
+        &'a self,
+        anchor: NM::External,
+        direction: EdgeDirection,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<Self::Iter<'a>, Self::Error> {
+        // 设计已确认：同步反查 anchor，未命中构造空翻译流；命中校验往返并把内部 anchor 与原方向交给底层搜索 Future/调用。
+        // 底层失败原样保留；成功用稳定边映射借用包装结果，不预取或二次判定条件。
+        self.search_adjacent_edges_translated_inner(anchor, direction, condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> AsyncNodeSearch<IdentityIndependent<'q, Q>> for MapIds<G, NM, EM>
+where
+    G: AsyncNodeSearch<Q>,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, NM, G::Cursor<'a>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// 原条件交给底层搜索，不重新扫描、不改写条件或重排。
+    /// 结果经 AsyncTranslatedIds 翻译节点 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// 不读取额外属性，不缓存结果模型，不改变底层索引选择。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，取消准备不交付游标，恢复推进及资源回收沿用底层。
+    fn search_nodes<'a>(
+        &'a self,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        // 设计已确认：取包装原条件交给底层对应搜索。
+        // 底层失败原样保留；成功用稳定节点映射借用包装结果，不预取或二次判定条件。
+        self.async_search_nodes_translated_inner(condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> AsyncEdgeSearch<IdentityIndependent<'q, Q>> for MapIds<G, NM, EM>
+where
+    G: AsyncEdgeSearch<Q>,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, EM, G::Cursor<'a>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// 原条件交给底层搜索，不重新扫描、不改写条件或重排。
+    /// 结果经 AsyncTranslatedIds 翻译边 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// 不读取额外属性，不缓存结果模型，不改变底层索引选择。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，取消准备不交付游标，恢复推进及资源回收沿用底层。
+    fn search_edges<'a>(
+        &'a self,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        // 设计已确认：取包装原条件交给底层对应搜索。
+        // 底层失败原样保留；成功用稳定边映射借用包装结果，不预取或二次判定条件。
+        self.async_search_edges_translated_inner(condition)
+    }
+}
+impl<'q, G, NM, EM, Q: ?Sized> AsyncAdjacentEdgeSearch<IdentityIndependent<'q, Q>>
+    for MapIds<G, NM, EM>
+where
+    G: AsyncAdjacentEdgeSearch<Q>,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, EM, G::Cursor<'a>>
+    where
+        Self: 'a,
+        IdentityIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；condition 显式保证原条件在身份重命名前后含义及要求顺序不变。
+    /// anchor 为外部节点身份，direction 沿用当前视图方向；无反查为空且不启动底层搜索，命中反查须正向还原，否则 panic。
+    /// 结果经 AsyncTranslatedIds 翻译边 ID，保留底层顺序/唯一性/错误，现存结果映射缺失或往返违约 panic，不静默过滤。
+    /// Both 身份去重及自环一次由底层搜索保证；翻译不改变方向或端点，不读取业务属性。
+    /// 映射、拓扑及查询相关属性须稳定；不修改图，取消准备不交付游标，恢复推进及资源回收沿用底层。
+    fn search_adjacent_edges<'a>(
+        &'a self,
+        anchor: NM::External,
+        direction: EdgeDirection,
+        condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        // 设计已确认：同步反查 anchor，未命中构造空翻译流；命中校验往返并把内部 anchor 与原方向交给底层搜索 Future/调用。
+        // 底层失败原样保留；成功用稳定边映射借用包装结果，不预取或二次判定条件。
+        self.async_search_adjacent_edges_translated_inner(anchor, direction, condition)
+    }
+}
+
+impl<R, N, P> Project<P> for TranslatedNodeRef<R, N>
+where
+    R: Project<P>,
+{
+    type Output<'a>
+        = R::Output<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 拥有底层引用或 Guard；返回底层 P 投影或 None，借用不得超过 self。
+    /// 只投影底层业务表示，不翻译投影中潜在身份字段；外部身份及端点由 NodeRef/EdgeRef 取得。
+    /// 不重读图、不重新求值映射、不复制 Guard、不修改数据；panic 沿用底层。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.translated_project_inner::<P>()
+    }
+}
+
+impl<R, N, E, P> Project<P> for TranslatedEdgeRef<R, N, E>
+where
+    R: Project<P>,
+{
+    type Output<'a>
+        = R::Output<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 拥有底层引用或 Guard；返回底层 P 投影或 None，借用不得超过 self。
+    /// 只投影底层业务表示，不翻译投影中潜在身份字段；外部身份及端点由 NodeRef/EdgeRef 取得。
+    /// 不重读图、不重新求值映射、不复制 Guard、不修改数据；panic 沿用底层。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.translated_project_inner::<P>()
+    }
+}
+
+/// # 用途
+/// 翻译异步候选身份，保留原顺序及重复；映射违约 panic，不静默过滤。
+pub struct AsyncTranslatedIds<'a, M, R> {
+    /// 稳定双向映射，覆盖游标使用期。
+    mapping: &'a M,
+    /// 唯一候选游标，首错或耗尽后释放，None 永久终止。
+    active: Option<R>,
+}
+impl<M, R> AsyncCursor for AsyncTranslatedIds<'_, M, R>
+where
+    R: AsyncCursor,
+    R::Item: Copy + Eq,
+    M: IdMapping<R::Item> + Sync,
+{
+    type Item = M::External;
+    type Error = R::Error;
+    /// # 用途
+    /// self 为当前身份流；等待候选，同次 poll 正向转换并核对反查，缺失或不一致 panic。
+    /// 取消保留底层推进进度，不暂存身份跨挂起点；首错原样交付一次后释放并永久耗尽，None 同样终止。
+    /// 不读属性或复制 Guard，不修改图；panic 不保证恢复，Drop 与远端回收沿用底层。
+    fn next(
+        &mut self,
+    ) -> impl std::future::Future<Output = Result<Option<Self::Item>, Self::Error>> + Send {
+        // 设计已确认：active 为空返回 None；等待 next；Some 同次 poll 翻译并校验反查；Err/None 移除 active 后交付。
+        self.async_translated_next_inner()
+    }
+}
+impl<G, NM, EM> AsyncNodeIds for MapIds<G, NM, EM>
+where
+    G: AsyncNodeIds,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, NM, G::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；枚举底层全部可见身份，保持原顺序及唯一性。
+    /// 不读属性，候选经 AsyncTranslatedIds::next 翻译；底层创建/推进错误原样保留，不要求映射 Clone 或 static。
+    /// 映射及拓扑须稳定；取消创建不交付游标，本地资源释放及远端回收沿用底层，不修改图。
+    fn node_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        // 设计已确认：取得底层全图创建 Future。
+        // 等待创建后用本视图映射借用和 Some(cursor) 构造翻译游标；错误原样传播，不预取候选。
+        self.async_ids_node_ids_inner()
+    }
+}
+impl<G, NM, EM> AsyncEdgeIds for MapIds<G, NM, EM>
+where
+    G: AsyncEdgeIds,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, EM, G::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；枚举底层全部可见身份，保持原顺序及唯一性。
+    /// 不读属性，候选经 AsyncTranslatedIds::next 翻译；底层创建/推进错误原样保留，不要求映射 Clone 或 static。
+    /// 映射及拓扑须稳定；取消创建不交付游标，本地资源释放及远端回收沿用底层，不修改图。
+    fn edge_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        // 设计已确认：取得底层全图创建 Future。
+        // 等待创建后用本视图映射借用和 Some(cursor) 构造翻译游标；错误原样传播，不预取候选。
+        self.async_ids_edge_ids_inner()
+    }
+}
+impl<G, NM, EM> AsyncOutEdges for MapIds<G, NM, EM>
+where
+    G: AsyncOutEdges,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, EM, G::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；node 是外部锚点，反查失败返回空游标且不启动底层请求；反查命中校验正向还原，违约 panic。
+    /// 不读属性，候选经 AsyncTranslatedIds::next 翻译；底层创建/推进错误原样保留，不要求映射 Clone 或 static。
+    /// 映射及拓扑须稳定；取消创建不交付游标，本地资源释放及远端回收沿用底层，不修改图。
+    fn out_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        // 设计已确认：同步反查外部锚点并检查往返；无反查立即空游标，否则把内部锚点交给底层创建 Future。
+        // 等待创建后用本视图映射借用和 Some(cursor) 构造翻译游标；错误原样传播，不预取候选。
+        self.async_ids_out_edges_inner(node)
+    }
+}
+impl<G, NM, EM> AsyncInEdges for MapIds<G, NM, EM>
+where
+    G: AsyncInEdges,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = AsyncTranslatedIds<'a, EM, G::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定双向身份视图；node 是外部锚点，反查失败返回空游标且不启动底层请求；反查命中校验正向还原，违约 panic。
+    /// 不读属性，候选经 AsyncTranslatedIds::next 翻译；底层创建/推进错误原样保留，不要求映射 Clone 或 static。
+    /// 映射及拓扑须稳定；取消创建不交付游标，本地资源释放及远端回收沿用底层，不修改图。
+    fn in_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        // 设计已确认：同步反查外部锚点并检查往返；无反查立即空游标，否则把内部锚点交给底层创建 Future。
+        // 等待创建后用本视图映射借用和 Some(cursor) 构造翻译游标；错误原样传播，不预取候选。
+        self.async_ids_in_edges_inner(node)
+    }
+}
+impl<G, NM, EM> AsyncNodePresence for MapIds<G, NM, EM>
+where
+    G: AsyncNodePresence,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+{
+    type Error = G::Error;
+    /// # 用途
+    /// self 为稳定身份映射视图；id 是外部节点身份；反查缺失不启动后端请求，返回 false。
+    /// 后端缺失同样返回 false，Err 原样保留；存在时正向必须还原请求身份，否则 panic，不静默隐藏。
+    /// 节点身份按请求翻译，不读取边映射。
+    /// 不读取业务属性。
+    /// 映射及读取相关数据须稳定；不修改图，取消不交付结果，本地资源释放及远端回收沿用底层。
+    fn contains_node(
+        &self,
+        id: NM::External,
+    ) -> impl std::future::Future<Output = Result<bool, Self::Error>> + Send {
+        // 设计已确认：同步反查 id，无反查返回缺失；命中把内部身份交给底层 Future，不在 Future 中保存内部请求身份。
+        // 等待后 Err 原样保留，缺失返回；存在校验正向请求及成功元数据往返，访问对象包装拥有原 Guard。
+        self.async_ids_contains_node_inner(id)
+    }
+}
+impl<G, NM, EM> AsyncNodeAccess for MapIds<G, NM, EM>
+where
+    G: AsyncNodeAccess,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+{
+    type Error = G::Error;
+    type Node = G::Node;
+    type NodeRef<'a>
+        = TranslatedNodeRef<G::NodeRef<'a>, NM::External>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定身份映射视图；id 是外部节点身份；反查缺失不启动后端请求，返回 None。
+    /// 后端缺失同样返回 None，Err 原样保留；存在时正向必须还原请求身份，否则 panic，不静默隐藏。
+    /// 节点身份按请求翻译，不读取边映射。
+    /// 复用 TranslatedNodeRef/TranslatedEdgeRef 拥有原对象，不复制模型或 Guard，不延长属性借用。
+    /// 映射及读取相关数据须稳定；不修改图，取消不交付结果，本地资源释放及远端回收沿用底层。
+    fn node(
+        &self,
+        id: NM::External,
+    ) -> impl std::future::Future<Output = Result<Option<Self::NodeRef<'_>>, Self::Error>> + Send
+    {
+        // 设计已确认：同步反查 id，无反查返回缺失；命中把内部身份交给底层 Future，不在 Future 中保存内部请求身份。
+        // 等待后 Err 原样保留，缺失返回；存在校验正向请求及成功元数据往返，访问对象包装拥有原 Guard。
+        self.async_ids_node_inner(id)
+    }
+}
+impl<G, NM, EM> AsyncEdgeAccess for MapIds<G, NM, EM>
+where
+    G: AsyncEdgeAccess,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+    EM::External: Send,
+{
+    type Error = G::Error;
+    type Edge = G::Edge;
+    type EdgeRef<'a>
+        = TranslatedEdgeRef<G::EdgeRef<'a>, NM::External, EM::External>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定身份映射视图；id 是外部边身份；反查缺失不启动后端请求，返回 None。
+    /// 后端缺失同样返回 None，Err 原样保留；存在时正向必须还原请求身份，否则 panic，不静默隐藏。
+    /// 成功端点按当前底层方向转换为外部节点并校验往返；不另读端点。
+    /// 复用 TranslatedNodeRef/TranslatedEdgeRef 拥有原对象，不复制模型或 Guard，不延长属性借用。
+    /// 映射及读取相关数据须稳定；不修改图，取消不交付结果，本地资源释放及远端回收沿用底层。
+    fn edge(
+        &self,
+        id: EM::External,
+    ) -> impl std::future::Future<Output = Result<Option<Self::EdgeRef<'_>>, Self::Error>> + Send
+    {
+        // 设计已确认：同步反查 id，无反查返回缺失；命中把内部身份交给底层 Future，不在 Future 中保存内部请求身份。
+        // 等待后 Err 原样保留，缺失返回；存在校验正向请求及成功元数据往返，访问对象包装拥有原 Guard。
+        self.async_ids_edge_inner(id)
+    }
+}
+impl<G, NM, EM> AsyncEdgeEndpoints for MapIds<G, NM, EM>
+where
+    G: AsyncEdgeEndpoints,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    EM::External: Send,
+{
+    type Error = G::Error;
+    /// # 用途
+    /// self 为稳定身份映射视图；id 是外部边身份；反查缺失不启动后端请求，返回 None。
+    /// 后端缺失同样返回 None，Err 原样保留；存在时正向必须还原请求身份，否则 panic，不静默隐藏。
+    /// 成功端点按当前底层方向转换为外部节点并校验往返；不另读端点。
+    /// 不读取业务属性。
+    /// 映射及读取相关数据须稳定；不修改图，取消不交付结果，本地资源释放及远端回收沿用底层。
+    fn endpoints(
+        &self,
+        id: EM::External,
+    ) -> impl std::future::Future<Output = Result<Option<(Self::NodeId, Self::NodeId)>, Self::Error>>
+           + Send {
+        // 设计已确认：同步反查 id，无反查返回缺失；命中把内部身份交给底层 Future，不在 Future 中保存内部请求身份。
+        // 等待后 Err 原样保留，缺失返回；存在校验正向请求及成功元数据往返，访问对象包装拥有原 Guard。
+        self.async_ids_endpoints_inner(id)
+    }
+}
 #[path = "map_ids_inner.rs"]
 mod map_ids_inner;
 use crate::*;
+impl<G: NodePresence, NM: IdMapping<G::NodeId>, EM: IdMapping<G::EdgeId>> NodePresence
+    for MapIds<G, NM, EM>
+{
+    /// # 用途
+    /// self 为稳定双向身份视图，id 为外部节点身份；无反查或源节点不存在返回 false。
+    /// 源节点存在时正向转换必须还原 id，否则按既有映射契约 panic，不静默隐藏元素。
+    /// 不读取业务数据、不求值边映射、不修改图，映射与拓扑须在查询期间稳定。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        // 设计已确认：外部 id 反查，None 返回 false；源图不存在返回 false。
+        // 存在时正向转换须为 Some(id)，否则 panic；合法往返返回 true。
+        self.inner_contains_node(id)
+    }
+}
 use std::hash::Hash;
 
 /// 身份的稳定双向表示；映射须覆盖当前可见元素，且在其上为双射。
@@ -19,7 +487,7 @@ pub trait IdMapping<I> {
 /// 拥有底层图和两类映射，拓扑不变，所有对外身份与端点均翻译。
 /// 构造不穷举验证；完备性与单射由调用方和映射实现保证。
 /// 已存在元素无法转换时必须 panic，不得静默跳过造成隐式子图。
-/// 不自动转发写入、GraphVersion、Search 或 GraphSnapshot。
+/// 不自动转发写入、GraphVersion 或 GraphSnapshot；Search 仅接受显式 IdentityIndependent 条件。
 pub struct MapIds<G, NM, EM> {
     /// 底层图、图引用或上一层适配器。
     _graph: G,

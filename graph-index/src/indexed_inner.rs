@@ -15,7 +15,7 @@ where
 {
     pub(super) fn search_nodes_inner(
         &self,
-        query: &graph_query::Equal<K>,
+        query: &crate::Equal<K>,
     ) -> Result<impl Iterator<Item = SparseNodeId> + '_, IndexedGraphError<Infallible, Infallible>>
     {
         if self.state != IndexState::Ready {

@@ -1,5 +1,52 @@
 //! 图共享引用的逐项能力适配；不借 GraphView blanket impl 推断其他能力。
 use crate::*;
+impl<G: NodeSearch<Q> + ?Sized, Q: ?Sized> NodeSearch<Q> for &G {
+    type Error = G::Error;
+    type Iter<'a>
+        = G::Iter<'a>
+    where
+        Self: 'a,
+        Q: 'a;
+    /// # 用途
+    /// self 为共享图引用，query 为底层条件；不改变范围、可见性、顺序或错误。
+    /// 借用覆盖结果使用期，不增加扫描、分配或写能力。
+    fn search_nodes<'a>(&'a self, query: &'a Q) -> Result<Self::Iter<'a>, Self::Error> {
+        G::search_nodes(*self, query)
+    }
+}
+impl<G: EdgeSearch<Q> + ?Sized, Q: ?Sized> EdgeSearch<Q> for &G {
+    type Error = G::Error;
+    type Iter<'a>
+        = G::Iter<'a>
+    where
+        Self: 'a,
+        Q: 'a;
+    /// # 用途
+    /// self 为共享图引用，query 为底层条件；不改变范围、可见性、顺序或错误。
+    /// 借用覆盖结果使用期，不增加扫描、分配或写能力。
+    fn search_edges<'a>(&'a self, query: &'a Q) -> Result<Self::Iter<'a>, Self::Error> {
+        G::search_edges(*self, query)
+    }
+}
+impl<G: AdjacentEdgeSearch<Q> + ?Sized, Q: ?Sized> AdjacentEdgeSearch<Q> for &G {
+    type Error = G::Error;
+    type Iter<'a>
+        = G::Iter<'a>
+    where
+        Self: 'a,
+        Q: 'a;
+    /// # 用途
+    /// self 为共享图引用，query 为底层条件；anchor 和 direction 沿用原视图含义；不改变范围、可见性、顺序或错误。
+    /// 借用覆盖结果使用期，不增加扫描、分配或写能力。
+    fn search_adjacent_edges<'a>(
+        &'a self,
+        anchor: Self::NodeId,
+        direction: EdgeDirection,
+        query: &'a Q,
+    ) -> Result<Self::Iter<'a>, Self::Error> {
+        G::search_adjacent_edges(*self, anchor, direction, query)
+    }
+}
 
 // 共享引用保留底层的有序读取保证，不因此获得独占重排权限。
 impl<G: OrderedOutEdges + ?Sized> OrderedOutEdges for &G {}

@@ -4,7 +4,7 @@ mod execution_inner;
 use crate::schema::{Evaluate, ExecuteQuery, FieldLookup};
 use execution_inner::ExecutionInner;
 use graph_core::PropertyKey;
-use graph_query::{All, And, Equal, Or, Ordered, Range};
+use crate::{All, And, Equal, Or, Ordered, Range};
 use std::hash::Hash;
 impl<M: ?Sized, I: Copy + Eq + Hash, S> Evaluate<M, I, S> for All<M> {
     /// # 用途

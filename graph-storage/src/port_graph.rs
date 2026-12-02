@@ -403,30 +403,40 @@ struct PortHistory<P> {
 }
 
 /// 包装层构造与节点替换失败的统一上下文，后端原因保留在 pi_result 报告链。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortGraphError {
     /// 节点端口枚举重复或枚举与查询结果不一致。
-    #[error("节点端口声明不一致")]
     InvalidSchema,
     /// 导入边违反端点存在、类型、容量或禁止重复连接的规则；附带具体连接原因。
-    #[error("导入图包含非法端口连接")]
     InvalidConnection,
     /// 要替换的节点不存在。
-    #[error("节点不存在")]
     MissingNode,
     /// 被删除或改变连接值类型／输入形态的端口仍有关联边。
-    #[error("修改端口定义前必须断开关联边")]
     PortInUse,
     /// 新增编号不属于当前端口，却出现在该节点同方向的已用历史中。
-    #[error("端口编号已经使用并删除，不能复用")]
     PortIdReused,
     /// 后端或资源准备失败，原始原因保留在报告链。
-    #[error("端口图存储失败")]
     StorageFailure,
     /// 包装层修订号已达到 u64 上限，不能提交实际修改。
-    #[error("端口图修订号已耗尽")]
     RevisionExhausted,
 }
+
+impl std::fmt::Display for PortGraphError {
+    /// 按错误类别返回稳定的诊断消息，不修改状态。
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidSchema => "节点端口声明不一致",
+            Self::InvalidConnection => "导入图包含非法端口连接",
+            Self::MissingNode => "节点不存在",
+            Self::PortInUse => "修改端口定义前必须断开关联边",
+            Self::PortIdReused => "端口编号已经使用并删除，不能复用",
+            Self::StorageFailure => "端口图存储失败",
+            Self::RevisionExhausted => "端口图修订号已耗尽",
+        })
+    }
+}
+
+impl std::error::Error for PortGraphError {}
 
 /// 拥有底层图及端口编号历史；不提供可变底层图或整节点可写引用。
 /// 首个支持形态为 SparseGraph<N, PortEdge<E, N::PortId>>，N 实现 NodePorts。

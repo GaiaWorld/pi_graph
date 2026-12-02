@@ -2,6 +2,214 @@
 #[path = "subgraph_inner.rs"]
 mod subgraph_inner;
 use crate::*;
+/// # 用途
+/// 子图边过滤的局部错误来源，保留原错误；不替代调用方的链级错误映射。
+#[derive(Debug, PartialEq, Eq)]
+pub enum SubgraphReadError<C, R> {
+    /// 候选游标创建或推进失败。
+    Candidate(
+        /// 原候选错误。
+        C,
+    ),
+    /// 为可见性检查读取端点失败。
+    Endpoints(
+        /// 原端点错误。
+        R,
+    ),
+}
+/// 单条候选边的可见性检查状态，不借执行对象自身。
+enum SubgraphEdgeStep<'a, G: AsyncEdgeEndpoints + ?Sized> {
+    /// 可以推进候选游标。
+    Ready,
+    /// 已读候选身份，端点操作必须先完成。
+    Checking {
+        /// 尚未交付的边身份。
+        edge: G::EdgeId,
+        /// 借外部源图的唯一端点 Future，取消后继续。
+        pending: std::pin::Pin<
+            Box<
+                dyn std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, G::Error>>
+                    + Send
+                    + 'a,
+            >,
+        >,
+    },
+    /// 首错或耗尽后永久结束。
+    Finished,
+}
+/// # 用途
+/// 持有候选游标及在途端点读取的子图边游标，按边选择和双端点选择过滤。
+pub struct AsyncSubgraphEdges<'a, G, N, E, R>
+where
+    G: AsyncEdgeEndpoints + 'a,
+{
+    /// 外部稳定子图；选择和源图覆盖游标使用期。
+    view: &'a Subgraph<G, N, E>,
+    /// 唯一候选游标；隐藏起点或终止后为 None。
+    active: Option<R>,
+    /// 未完成候选可见性操作，不把身份留在外层 next Future。
+    step: SubgraphEdgeStep<'a, G>,
+}
+impl<'a, G, N, E, R> AsyncCursor for AsyncSubgraphEdges<'a, G, N, E, R>
+where
+    G: AsyncEdgeEndpoints + 'a,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    R: AsyncCursor<Item = G::EdgeId>,
+    G::EdgeId: Send,
+{
+    type Item = G::EdgeId;
+    type Error = SubgraphReadError<R::Error, G::Error>;
+    /// # 用途
+    /// self 串行推进候选和端点检查，保持底层相对顺序；过滤不预取下一匹配。
+    /// 候选失败为 Candidate，端点失败为 Endpoints；首错清理后永久耗尽。
+    /// 端点 None 跳过，双端点选择通过才交付；取消保留同一边及读取，不重复启动端点操作。
+    fn next(
+        &mut self,
+    ) -> impl std::future::Future<Output = Result<Option<Self::Item>, Self::Error>> + Send {
+        // 设计已确认：Ready 等待候选；边选择拒绝则继续，通过后先保存 Checking 的身份和端点 Future 再等待。
+        // Checking 的 None 或任一端点隐藏则回 Ready；双端点可见则回 Ready 并同次 poll 交付原边。
+        // 候选/端点错误分别包装；错误或耗尽先清理 active、step，之后持续 None。
+        self.async_visible_next_inner()
+    }
+}
+impl<G, N, E> AsyncEdgeIds for Subgraph<G, N, E>
+where
+    G: AsyncEdgeIds + AsyncEdgeEndpoints,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    G::EdgeId: Send,
+{
+    type Error = SubgraphReadError<<G as AsyncEdgeIds>::Error, <G as AsyncEdgeEndpoints>::Error>;
+    type Cursor<'a>
+        = AsyncSubgraphEdges<'a, G, N, E, <G as AsyncEdgeIds>::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定子图；候选来自底层全图枚举或条件搜索。
+    /// 候选及端点错误按 SubgraphReadError 分类，端点缺失跳过。
+    /// 结果仅包含边选择及双端点可见的身份，保留顺序；取消推进保留游标内部状态，不修改图。
+    fn edge_ids<'a>(
+        &'a self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        self.async_subgraph_edge_ids_inner()
+    }
+}
+impl<G, N, E> AsyncOutEdges for Subgraph<G, N, E>
+where
+    G: AsyncOutEdges + AsyncEdgeEndpoints,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    G::EdgeId: Send,
+{
+    type Error = SubgraphReadError<<G as AsyncOutEdges>::Error, <G as AsyncEdgeEndpoints>::Error>;
+    type Cursor<'a>
+        = AsyncSubgraphEdges<'a, G, N, E, <G as AsyncOutEdges>::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定子图；anchor 隐藏时返回空游标且不启动底层；通过选择再由底层检查存在性。
+    /// 候选及端点错误按 SubgraphReadError 分类，端点缺失跳过。
+    /// 结果仅包含边选择及双端点可见的身份，保留顺序；取消推进保留游标内部状态，不修改图。
+    fn out_edges<'a>(
+        &'a self,
+        anchor: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        self.async_subgraph_out_edges_inner(anchor)
+    }
+}
+impl<G, N, E> AsyncInEdges for Subgraph<G, N, E>
+where
+    G: AsyncInEdges + AsyncEdgeEndpoints,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    G::EdgeId: Send,
+{
+    type Error = SubgraphReadError<<G as AsyncInEdges>::Error, <G as AsyncEdgeEndpoints>::Error>;
+    type Cursor<'a>
+        = AsyncSubgraphEdges<'a, G, N, E, <G as AsyncInEdges>::Cursor<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定子图；anchor 隐藏时返回空游标且不启动底层；通过选择再由底层检查存在性。
+    /// 候选及端点错误按 SubgraphReadError 分类，端点缺失跳过。
+    /// 结果仅包含边选择及双端点可见的身份，保留顺序；取消推进保留游标内部状态，不修改图。
+    fn in_edges<'a>(
+        &'a self,
+        anchor: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        self.async_subgraph_in_edges_inner(anchor)
+    }
+}
+impl<'q, G, N, E, Q: ?Sized> AsyncEdgeSearch<crate::SelectionIndependent<'q, Q>>
+    for Subgraph<G, N, E>
+where
+    G: AsyncEdgeSearch<Q> + AsyncEdgeEndpoints,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    G::EdgeId: Send,
+{
+    type Error =
+        SubgraphReadError<<G as AsyncEdgeSearch<Q>>::Error, <G as AsyncEdgeEndpoints>::Error>;
+    type Cursor<'a>
+        = AsyncSubgraphEdges<'a, G, N, E, <G as AsyncEdgeSearch<Q>>::Cursor<'a>>
+    where
+        Self: 'a,
+        crate::SelectionIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定子图；候选来自底层全图枚举或条件搜索。
+    /// condition 保证选择无关，不改写条件；候选及端点错误按 SubgraphReadError 分类，端点缺失跳过。
+    /// 结果仅包含边选择及双端点可见的身份，保留顺序；取消推进保留游标内部状态，不修改图。
+    fn search_edges<'a>(
+        &'a self,
+        condition: &'a crate::SelectionIndependent<'q, Q>,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        self.async_subgraph_search_edges_inner(condition)
+    }
+}
+impl<'q, G, N, E, Q: ?Sized> AsyncAdjacentEdgeSearch<crate::SelectionIndependent<'q, Q>>
+    for Subgraph<G, N, E>
+where
+    G: AsyncAdjacentEdgeSearch<Q> + AsyncEdgeEndpoints,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    G::EdgeId: Send,
+{
+    type Error = SubgraphReadError<
+        <G as AsyncAdjacentEdgeSearch<Q>>::Error,
+        <G as AsyncEdgeEndpoints>::Error,
+    >;
+    type Cursor<'a>
+        = AsyncSubgraphEdges<'a, G, N, E, <G as AsyncAdjacentEdgeSearch<Q>>::Cursor<'a>>
+    where
+        Self: 'a,
+        crate::SelectionIndependent<'q, Q>: 'a;
+    /// # 用途
+    /// self 为稳定子图；anchor 隐藏时返回空游标且不启动底层；通过选择再由底层检查存在性。
+    /// condition 保证选择无关，不改写条件；候选及端点错误按 SubgraphReadError 分类，端点缺失跳过。
+    /// 结果仅包含边选择及双端点可见的身份，保留顺序；取消推进保留游标内部状态，不修改图。
+    fn search_adjacent_edges<'a>(
+        &'a self,
+        anchor: Self::NodeId,
+        direction: EdgeDirection,
+        condition: &'a crate::SelectionIndependent<'q, Q>,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'a>, Self::Error>> + Send + 'a {
+        self.async_subgraph_search_adjacent_edges_inner(anchor, direction, condition)
+    }
+}
+
+impl<G: NodePresence, N: Selection<G::NodeId>, E: Selection<G::EdgeId>> NodePresence
+    for Subgraph<G, N, E>
+{
+    /// # 用途
+    /// self 为稳定选择子图，id 可以是缺失或被隐藏的原身份，选择器必须能接受任意身份。
+    /// 节点选择通过且源图存在才返回 true，选择不代表存在；不读属性，不求值边选择。
+    /// 隐藏或代际失效返回 false，不修改图；拓扑与选择在查询期间须稳定。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        // 设计已确认：先判断节点选择，拒绝立即 false；通过再调用源图 contains_node。
+        self.inner_contains_node(id)
+    }
+}
 
 impl<G: NodeIndexable, N: Selection<G::NodeId>, E: Selection<G::EdgeId>> NodeIndexable
     for Subgraph<G, N, E>

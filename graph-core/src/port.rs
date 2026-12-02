@@ -15,33 +15,43 @@ pub enum InputMode {
 
 /// 连接失败的统一类型化上下文，通过报告的 current_context 匹配。
 /// 后端原始原因保留在报告链中；运行时诊断可作为附件，不对身份增加 Debug 约束。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortConnectError {
     /// 源节点不存在，或指定输出端口不存在。
-    #[error("输出端点不存在")]
     InvalidOutputEndpoint,
     /// 目标节点不存在，或指定输入端口不存在。
-    #[error("输入端点不存在")]
     InvalidInputEndpoint,
     /// 两端连接值类型以 Eq 比较不相等。
-    #[error("端口连接值类型不兼容")]
     TypeMismatch,
     /// 单值输入已有一条入边，不能再建立第二条。
-    #[error("单值输入端口已被占用")]
     InputOccupied,
     /// 完整输出端点与输入端点之间已经存在连接。
-    #[error("端点对已存在连接")]
     DuplicateConnection,
     /// 后端声明的额外拓扑限制拒绝连接，例如禁止自环。
-    #[error("后端拓扑策略拒绝连接")]
     TopologyRejected,
     /// 存储或资源准备失败，原始原因应保留在报告链中。
-    #[error("连接存储失败")]
     StorageFailure,
     /// 连接所需的包装层修订号已耗尽，不能提交新连接。
-    #[error("端口图修订号已耗尽")]
     RevisionExhausted,
 }
+
+impl std::fmt::Display for PortConnectError {
+    /// 按错误类别返回稳定的诊断消息，不修改状态。
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidOutputEndpoint => "输出端点不存在",
+            Self::InvalidInputEndpoint => "输入端点不存在",
+            Self::TypeMismatch => "端口连接值类型不兼容",
+            Self::InputOccupied => "单值输入端口已被占用",
+            Self::DuplicateConnection => "端点对已存在连接",
+            Self::TopologyRejected => "后端拓扑策略拒绝连接",
+            Self::StorageFailure => "连接存储失败",
+            Self::RevisionExhausted => "端口图修订号已耗尽",
+        })
+    }
+}
+
+impl std::error::Error for PortConnectError {}
 
 /// 一个节点内的端口地址；方向由使用该地址的输入／输出 API 确定。
 /// 完整身份包含节点、方向和端口编号，不将编号解释为排列位置。

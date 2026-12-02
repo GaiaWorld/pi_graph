@@ -15,5 +15,8 @@ name = "graph_index"
 
 [dependencies]
 graph-core.workspace = true
-graph-query.workspace = true
 graph-storage.workspace = true
+
+[dev-dependencies]
+graph-adaptor.workspace = true
+graph-query.workspace = true

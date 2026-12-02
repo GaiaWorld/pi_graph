@@ -1,6 +1,6 @@
 //! 多字段索引的静态 schema、构造配置及查询候选能力；无需 Any/TypeId。
 use graph_core::{IndexKind, PropertyIndexConfig, PropertyIndexDefaults, PropertyKey};
-use graph_query::{PropertyQuery, SortDirection};
+use crate::{PropertyQuery, SortDirection};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     hash::Hash,

@@ -1216,6 +1216,7 @@ fn six_topology_mode_combinations_match_public_contract() {
 #[test]
 fn ordinary_graph_capabilities_and_shared_reverse_identity() {
     fn read_graph<G: ReadGraph>(_: &G) {}
+    // ANCHOR: grid_shared
     let mut g = GridGraph::<(), i32, Square4>::new(2, 1).unwrap();
     read_graph(&g);
     let forward = GridLink {
@@ -1234,6 +1235,7 @@ fn ordinary_graph_capabilities_and_shared_reverse_identity() {
             .collect::<Vec<_>>(),
         vec![forward, reverse]
     );
+    // ANCHOR_END: grid_shared
     let h = GridGraph::<(), i32, Hex6, Bidirectional>::new(2, 2).unwrap();
     read_graph(&h);
 }
@@ -1265,6 +1267,33 @@ fn topology_block_initialization_releases_partial_values() {
     check::<Square4>();
     check::<Square8>();
     check::<Hex6>();
+}
+
+#[test]
+fn guide_grid_keeps_directional_costs_and_weightless_diagonals() {
+    // ANCHOR: grid_costs
+    use graph_core::{OptionalEdgeAccess, OptionalEdgeRef};
+    let mut map = GridGraph::<&str, u32, Square8, Bidirectional>::new(2, 2).unwrap();
+    let west = GridCoord { a: 0, b: 0 };
+    let east = GridCoord { a: 1, b: 0 };
+    *map.tile_mut(west).unwrap() = "草地";
+    *map.outgoing_border_mut(west, SquareDir8::Right).unwrap() = 3;
+    *map.outgoing_border_mut(east, SquareDir8::Left).unwrap() = 8;
+    assert_eq!(map.neighbor(west, SquareDir8::Right), Some(east));
+    assert_eq!(map.outgoing_border(east, SquareDir8::Left), Some(&8));
+    assert_eq!(
+        map.search_tiles(&|name: &&str| *name == "草地")
+            .collect::<Vec<_>>(),
+        [west]
+    );
+
+    let diagonal = GridLink {
+        source: west,
+        direction: SquareDir8::DownRight,
+    };
+    assert!(map.edge_optional(diagonal).unwrap().weight().is_none());
+    assert_eq!(map.neighbor(west, SquareDir8::Left), None);
+    // ANCHOR_END: grid_costs
 }
 
 #[test]

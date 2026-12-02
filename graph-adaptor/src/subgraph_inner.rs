@@ -1,5 +1,254 @@
 //! 子图配对实现；按壳侧选择契约筛选候选并转发可选能力。
 use super::*;
+
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(crate) fn selection_parts(&self) -> (&G, &N, &E) {
+        (&self._graph, &self._nodes, &self._edges)
+    }
+
+    pub(crate) fn node_candidates<I>(&self, iter: I) -> SubgraphNodes<'_, N, I> {
+        SubgraphNodes {
+            _nodes: &self._nodes,
+            _iter: Some(iter),
+        }
+    }
+
+    pub(crate) fn edge_candidates<I>(&self, iter: Option<I>) -> SubgraphEdges<'_, G, N, E, I> {
+        SubgraphEdges {
+            _view: self,
+            _iter: iter,
+        }
+    }
+}
+impl<'a, G, N, E, R> AsyncSubgraphEdges<'a, G, N, E, R>
+where
+    G: AsyncEdgeEndpoints + 'a,
+    N: Selection<G::NodeId> + Sync,
+    E: Selection<G::EdgeId> + Sync,
+    R: AsyncCursor<Item = G::EdgeId>,
+    G::EdgeId: Send,
+{
+    pub(super) async fn async_visible_next_inner(
+        &mut self,
+    ) -> Result<Option<G::EdgeId>, SubgraphReadError<R::Error, G::Error>> {
+        loop {
+            match &mut self.step {
+                SubgraphEdgeStep::Finished => return Ok(None),
+                SubgraphEdgeStep::Ready => {
+                    let Some(cursor) = self.active.as_mut() else {
+                        self.step = SubgraphEdgeStep::Finished;
+                        return Ok(None);
+                    };
+                    match cursor.next().await {
+                        Ok(Some(edge)) if self.view._edges.contains(edge) => {
+                            self.step = SubgraphEdgeStep::Checking {
+                                edge,
+                                pending: Box::pin(self.view._graph.endpoints(edge)),
+                            };
+                        }
+                        Ok(Some(_)) => {}
+                        terminal => {
+                            self.active = None;
+                            self.step = SubgraphEdgeStep::Finished;
+                            return terminal.map_err(SubgraphReadError::Candidate);
+                        }
+                    }
+                }
+                SubgraphEdgeStep::Checking { edge, pending } => {
+                    let result = pending.as_mut().await;
+                    let edge = *edge;
+                    self.step = SubgraphEdgeStep::Ready;
+                    match result {
+                        Ok(Some((source, target)))
+                            if self.view._nodes.contains(source)
+                                && self.view._nodes.contains(target) =>
+                        {
+                            return Ok(Some(edge))
+                        }
+                        Ok(_) => {}
+                        Err(error) => {
+                            self.active = None;
+                            self.step = SubgraphEdgeStep::Finished;
+                            return Err(SubgraphReadError::Endpoints(error));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(super) fn async_subgraph_edge_ids_inner<'a>(
+        &'a self,
+    ) -> impl std::future::Future<
+        Output = Result<
+            AsyncSubgraphEdges<'a, G, N, E, <G as AsyncEdgeIds>::Cursor<'a>>,
+            SubgraphReadError<<G as AsyncEdgeIds>::Error, <G as AsyncEdgeEndpoints>::Error>,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncEdgeIds + AsyncEdgeEndpoints,
+        N: Selection<G::NodeId> + Sync,
+        E: Selection<G::EdgeId> + Sync,
+        G::EdgeId: Send,
+    {
+        let pending = self._graph.edge_ids();
+        async move {
+            let active = Some(pending.await.map_err(SubgraphReadError::Candidate)?);
+            Ok(AsyncSubgraphEdges {
+                view: self,
+                active,
+                step: SubgraphEdgeStep::Ready,
+            })
+        }
+    }
+}
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(super) fn async_subgraph_out_edges_inner<'a>(
+        &'a self,
+        anchor: G::NodeId,
+    ) -> impl std::future::Future<
+        Output = Result<
+            AsyncSubgraphEdges<'a, G, N, E, <G as AsyncOutEdges>::Cursor<'a>>,
+            SubgraphReadError<<G as AsyncOutEdges>::Error, <G as AsyncEdgeEndpoints>::Error>,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncOutEdges + AsyncEdgeEndpoints,
+        N: Selection<G::NodeId> + Sync,
+        E: Selection<G::EdgeId> + Sync,
+        G::EdgeId: Send,
+    {
+        let pending = self
+            ._nodes
+            .contains(anchor)
+            .then(|| self._graph.out_edges(anchor));
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await.map_err(SubgraphReadError::Candidate)?),
+                None => None,
+            };
+            Ok(AsyncSubgraphEdges {
+                view: self,
+                active,
+                step: SubgraphEdgeStep::Ready,
+            })
+        }
+    }
+}
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(super) fn async_subgraph_in_edges_inner<'a>(
+        &'a self,
+        anchor: G::NodeId,
+    ) -> impl std::future::Future<
+        Output = Result<
+            AsyncSubgraphEdges<'a, G, N, E, <G as AsyncInEdges>::Cursor<'a>>,
+            SubgraphReadError<<G as AsyncInEdges>::Error, <G as AsyncEdgeEndpoints>::Error>,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncInEdges + AsyncEdgeEndpoints,
+        N: Selection<G::NodeId> + Sync,
+        E: Selection<G::EdgeId> + Sync,
+        G::EdgeId: Send,
+    {
+        let pending = self
+            ._nodes
+            .contains(anchor)
+            .then(|| self._graph.in_edges(anchor));
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await.map_err(SubgraphReadError::Candidate)?),
+                None => None,
+            };
+            Ok(AsyncSubgraphEdges {
+                view: self,
+                active,
+                step: SubgraphEdgeStep::Ready,
+            })
+        }
+    }
+}
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(super) fn async_subgraph_search_edges_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        condition: &'a crate::SelectionIndependent<'q, Q>,
+    ) -> impl std::future::Future<
+        Output = Result<
+            AsyncSubgraphEdges<'a, G, N, E, <G as AsyncEdgeSearch<Q>>::Cursor<'a>>,
+            SubgraphReadError<<G as AsyncEdgeSearch<Q>>::Error, <G as AsyncEdgeEndpoints>::Error>,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncEdgeSearch<Q> + AsyncEdgeEndpoints,
+        N: Selection<G::NodeId> + Sync,
+        E: Selection<G::EdgeId> + Sync,
+        G::EdgeId: Send,
+        Q: 'a,
+        'q: 'a,
+    {
+        let pending = self._graph.search_edges(condition.condition());
+        async move {
+            let active = Some(pending.await.map_err(SubgraphReadError::Candidate)?);
+            Ok(AsyncSubgraphEdges {
+                view: self,
+                active,
+                step: SubgraphEdgeStep::Ready,
+            })
+        }
+    }
+}
+impl<G, N, E> Subgraph<G, N, E> {
+    pub(super) fn async_subgraph_search_adjacent_edges_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        anchor: G::NodeId,
+        direction: EdgeDirection,
+        condition: &'a crate::SelectionIndependent<'q, Q>,
+    ) -> impl std::future::Future<
+        Output = Result<
+            AsyncSubgraphEdges<'a, G, N, E, <G as AsyncAdjacentEdgeSearch<Q>>::Cursor<'a>>,
+            SubgraphReadError<
+                <G as AsyncAdjacentEdgeSearch<Q>>::Error,
+                <G as AsyncEdgeEndpoints>::Error,
+            >,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncAdjacentEdgeSearch<Q> + AsyncEdgeEndpoints,
+        N: Selection<G::NodeId> + Sync,
+        E: Selection<G::EdgeId> + Sync,
+        G::EdgeId: Send,
+        Q: 'a,
+        'q: 'a,
+    {
+        let pending = self._nodes.contains(anchor).then(|| {
+            self._graph
+                .search_adjacent_edges(anchor, direction, condition.condition())
+        });
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await.map_err(SubgraphReadError::Candidate)?),
+                None => None,
+            };
+            Ok(AsyncSubgraphEdges {
+                view: self,
+                active,
+                step: SubgraphEdgeStep::Ready,
+            })
+        }
+    }
+}
+
+impl<G: NodePresence, N: Selection<G::NodeId>, E: Selection<G::EdgeId>> Subgraph<G, N, E> {
+    pub(super) fn inner_contains_node(&self, id: G::NodeId) -> bool {
+        self._nodes.contains(id) && self._graph.contains_node(id)
+    }
+}
 #[cfg(test)]
 #[test]
 fn t98_filters_lazily_and_preserves_order_and_duplicates() {

@@ -23,7 +23,7 @@
 - InPortEdges：执行器取得输入关联边；输出连接通过 OutEdges 与端点查询取得。
 - PortConnect：原子受校验连接，返回 pi_result::TypedResult<EdgeId, PortConnectError>。
 
-图的 NodeId／EdgeId、节点级邻接及算法协议保持不变，不把端口提升为节点。只读复合能力不强制加入 GraphBase／ReadGraph。错误使用 crates.io pi_result 0.1.1，thiserror 2 提供派生；旧 API 不整体迁移。
+图的 NodeId／EdgeId、节点级邻接及算法协议保持不变，不把端口提升为节点。只读复合能力不强制加入 GraphBase／ReadGraph。错误使用 crates.io pi_result 0.1.1，错误上下文显式实现标准库 Display／Error，不直接依赖 thiserror；旧 API 不整体迁移。
 
 ## 存储与所有权
 

@@ -15,7 +15,8 @@ name = "graph_algo"
 
 [dependencies]
 graph-core.workspace = true
-graph-query.workspace = true
+graph-walk.workspace = true
 
 [dev-dependencies]
 graph-adaptor.workspace = true
+graph-query.workspace = true

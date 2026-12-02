@@ -1,0 +1,18 @@
+[package]
+name = "pi_graph_template"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/pi_graph_template"
+keywords.workspace = true
+description = "Versioned graph templates and expanded graph instances"
+
+[lib]
+name = "graph_template"
+
+[dependencies]
+graph-core.workspace = true
+graph-storage.workspace = true

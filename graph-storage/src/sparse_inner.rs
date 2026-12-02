@@ -467,3 +467,35 @@ impl_graph_inner!(
     SparseEdges<'a>,
     SlotVisitMap<SparseNodeId>
 );
+impl<N, E> super::SparseGraph<N, E> {
+    pub(super) fn contains_node_inner(&self, id: super::SparseNodeId) -> bool {
+        self.nodes.contains_key(id)
+    }
+}
+impl super::SparseEdges<'_> {
+    pub(super) fn next_inner(&mut self) -> Option<super::SparseEdgeId> {
+        self.inner.as_mut()?.next().copied()
+    }
+}
+impl<N: Clone> super::Node<N> {
+    pub(super) fn clone_node_inner(&self) -> Self {
+        Self {
+            weight: self.weight.clone(),
+            dense: self.dense,
+            outgoing: pi_slot_deque::Deque::new(),
+            incoming: pi_slot_deque::Deque::new(),
+        }
+    }
+}
+impl<E: Clone> super::Edge<E> {
+    pub(super) fn clone_edge_inner(&self) -> Self {
+        Self {
+            weight: self.weight.clone(),
+            source: self.source,
+            target: self.target,
+            dense: self.dense,
+            out_link: self.out_link,
+            in_link: self.in_link,
+        }
+    }
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["graph-core", "graph-adaptor", "graph-algo", "graph-query", "graph-storage", "graph-derive", "graph-index"]
+members = ["graph-core", "graph-adaptor", "graph-algo", "graph-query", "graph-storage", "graph-derive", "graph-index", "graph-walk", "graph-template"]
 resolver = "2"
 
 [workspace.package]
@@ -12,7 +12,6 @@ keywords = ["pi", "dag", "graph"]
 
 [workspace.dependencies]
 pi_result = "0.1"
-thiserror = "2.0"
 pi_slotmap = "0.6"
 pi_slot_deque = "0.6"
 graph-storage = { package = "pi_graph_storage", path = "graph-storage", version = "0.6" }
@@ -21,5 +20,6 @@ graph-adaptor = { package = "pi_graph_adaptor", path = "graph-adaptor", version 
 gat-lending-iterator = "0.1"
 graph-core = { package = "pi_graph_core", path = "graph-core", version = "0.6" }
 graph-query = { package = "pi_graph_query", path = "graph-query", version = "0.6" }
+graph-walk = { package = "pi_graph_walk", path = "graph-walk", version = "0.6" }
 graph-index = { package = "pi_graph_index", path = "graph-index", version = "0.6" }
 graph-algo = { package = "pi_graph_algo", path = "graph-algo", version = "0.6" }

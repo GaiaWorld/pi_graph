@@ -5,16 +5,10 @@ use graph_core::{DenseNodeIndex, NodeIndexable};
 #[path = "sparse_inner.rs"]
 mod sparse_inner;
 use pi_slot_deque::{Deque, DequeStorage};
-use pi_slotmap::{new_key_type, Key, SlotMap};
+use pi_slotmap::{Key, SlotMap};
 
-new_key_type! {
-    /// 稀疏节点代际键，仅可用于创建它的图；失效保证限于同槽位代际尚未回绕的区间。
-    pub struct SparseNodeId;
-    /// 稀疏边代际键；自环和平行边分别拥有独立身份，回绕边界与 SparseGraph 相同。
-    pub struct SparseEdgeId;
-    /// 私有邻接链接代际键；仅属于本图的共享链接池。
-    struct LinkId;
-}
+use crate::sparse_identity::LinkId;
+pub use crate::sparse_identity::{SparseEdgeId, SparseNodeId};
 
 /// 稀疏图出邻接重排错误；正常返回错误时图及版本保持原状。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,7 +134,7 @@ impl Iterator for SparseEdges<'_> {
     type Item = SparseEdgeId;
     /// self 为剩余借用迭代状态；返回下一个身份，耗尽为 None，只推进迭代器、不修改图。
     fn next(&mut self) -> Option<Self::Item> {
-        self.inner.as_mut()?.next().copied()
+        self.next_inner()
     }
 }
 
@@ -273,26 +267,14 @@ impl<N: Clone> Clone for Node<N> {
     /// self 为源节点；克隆 weight、复制 dense，但双向邻接置空，供 SparseGraph::clone 重建。
     /// 返回值不是已链接节点；权重 Clone panic 传播，不修改源节点。
     fn clone(&self) -> Self {
-        Self {
-            weight: self.weight.clone(),
-            dense: self.dense,
-            outgoing: Deque::new(),
-            incoming: Deque::new(),
-        }
+        self.clone_node_inner()
     }
 }
 impl<E: Clone> Clone for Edge<E> {
     /// self 为源边；克隆 weight，原样复制端点、dense 和旧链接键。
     /// 返回值的链接键由 SparseGraph::clone 重建后替换；Clone panic 传播，不修改源边。
     fn clone(&self) -> Self {
-        Self {
-            weight: self.weight.clone(),
-            source: self.source,
-            target: self.target,
-            dense: self.dense,
-            out_link: self.out_link,
-            in_link: self.in_link,
-        }
+        self.clone_edge_inner()
     }
 }
 impl<N, E> NodeIndexable for SparseGraph<N, E> {
@@ -357,6 +339,14 @@ impl<N, E> crate::batch::BatchStorage for SparseGraph<N, E> {
 impl<N, E> graph_core::GraphBase for SparseGraph<N, E> {
     type NodeId = SparseNodeId;
     type EdgeId = SparseEdgeId;
+}
+impl<N, E> graph_core::NodePresence for SparseGraph<N, E> {
+    /// # 用途
+    /// self 为源图，id 为本图身份；检查完整代际，失效返回 false，不读取业务权重。
+    /// 不分配、不修改图；ID 不编码所属图，不能辨别另一图偶然同值身份。
+    fn contains_node(&self, id: SparseNodeId) -> bool {
+        self.contains_node_inner(id)
+    }
 }
 impl<N, E> Default for SparseGraph<N, E> {
     /// 无参数；返回新空图，等同本类型 new，不修改已有对象。

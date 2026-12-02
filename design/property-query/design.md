@@ -1,6 +1,6 @@
 # 属性查询与索引设计
 
-实现根：graph-index；跨包契约在 graph-core/src/property.rs、mutation.rs 与 graph-query/src/property_query.rs。主壳/芯为 graph-index/src/indexed.rs / indexed_inner.rs、collection.rs / collection_inner.rs。
+实现根：graph-index；跨包契约在 graph-core/src/property.rs、mutation.rs 与 graph-index/src/property_query.rs。主壳/芯为 graph-index/src/indexed.rs / indexed_inner.rs、collection.rs / collection_inner.rs。
 
 当前主线：先逐步完成内存同步索引。SparseGraph 单字段节点 Hash 已实现；异步、增量构建、发布与联合读取仅保留既有协议，暂停扩展，不是同步能力的前置条件。
 
@@ -26,7 +26,7 @@
 - 普通过滤无序；ordered.rs 的 Ordered 明确单字段升降序，可结合范围过滤，无排序索引时扫描后排序；同值身份顺序任意。execution.rs 已为具体条件接入 Evaluate/ExecuteQuery，芯为明确未实现桩，不与任意闭包搜索重叠。
 - model_sets.rs 的 NodeIndexes/EdgeIndexes 将同模型/同身份类型的两种角色区分；sync_edit.rs 负责多字段写入及删节点级联边清理，自环去重，平行边保留独立身份。
 - 默认配置在构造前通过 ConfigureField 覆盖；注册决定静态约束，运行禁用不取消 Clone/Hash/Ord。未注册种类的 Enabled 必须报错；增加能力需新的具体静态 schema。
-- graph-derive/src/properties.rs 保存可选 NodeProperties/EdgeProperties 的生成契约，入口当前明确 compile_error；保留 NodeExt/EdgeExt 行为。查询构造共用 graph-query/src/builders.rs，不重复生成算法。
+- graph-derive/src/properties.rs 保存可选 NodeProperties/EdgeProperties 的生成契约，入口当前明确 compile_error；保留 NodeExt/EdgeExt 行为。查询构造共用 graph-index/src/builders.rs，不重复生成算法。
 - 普通 Err 原状，准备期 panic 不改图；提交期间保持 Invalid 直到所有槽和旧值清理完成。受控修改 trait/通知尚未接入，不将 setter 冒充监听器协议。
 
 ### 逐步补齐项
@@ -101,7 +101,7 @@ Rust proc-macro 的 derive 导出函数位于 crate 根，graph-derive/src/lib.r
 
 工作目录 D:/dev/pi_graph。本次整理前 cargo test -p pi_graph_index --quiet 通过 3 个真实集成测试；整理后运行相同测试、工作区编译、格式及文档检查确认无行为变化。实际本轮检查结果在会话汇报，不将编译/文档通过称为全部设计通过。
 
-反向编译验收位于 graph-index/src/schema.rs 的 HashSlot/SortedSlot 与 graph-query/src/property_query.rs 的 And 文档：f32 即使禁用也不能登记 Hash/Sorted 槽，跨模型条件不可组合。cargo test -p pi_graph_index -p pi_graph_query --doc --quiet 已通过 3 项 compile_fail；这是静态约束验收，不验证查询/更新算法。
+反向编译验收位于 graph-index/src/schema.rs 的 HashSlot/SortedSlot 与 graph-index/src/property_query.rs 的 And 文档：f32 即使禁用也不能登记 Hash/Sorted 槽，跨模型条件不可组合。cargo test -p pi_graph_index -p pi_graph_query --doc --quiet 已通过 3 项 compile_fail；这是静态约束验收，不验证查询/更新算法。
 
 同步验收入口为 graph-index/tests/node_hash.rs：已有图构建含重复值/错误变体；插改删局部维护及失效代际；提交中断后拒绝查询及重建恢复。整理不改断言、不新增业务能力。
 

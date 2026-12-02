@@ -32,7 +32,7 @@
 | Adaptors | graph_adaptor | EdgeFiltered、NodeFiltered、Reversed 及关联引用/迭代表示 |
 | Higher-Level | graph_query、graph_algo | Walker、Project、Search、DFS/BFS、Topo 及工作区 |
 
-Neighbors 用 OutNeighbors / InNeighbors 表达，IncidentEdges 用 OutEdges / InEdges 表达，避免方向歧义。Subgraph 已成为节点/边选择的统一真实结构，NodeFiltered 是带 Predicate 与 AllEdges 策略的便捷名称。MapNodes / MapEdges、通用 Subgraph、MapIds 与 IndexedSubgraph 均已实现；通用 SnapshotView、SCC、ShortestPath 尚未设计或实现，不以空类型冒充能力已存在；Snapshot 的具体视图由后端关联类型提供。
+Neighbors 用 OutNeighbors / InNeighbors 表达，IncidentEdges 用 OutEdges / InEdges 表达，避免方向歧义。Subgraph 已成为节点/边选择的统一真实结构，NodeFiltered 是带 Predicate 与 AllEdges 策略的便捷名称。MapNodes / MapEdges、通用 Subgraph与 MapIds 均已实现；通用 SnapshotView、SCC、ShortestPath 尚未设计或实现，不以空类型冒充能力已存在；Snapshot 的具体视图由后端关联类型提供。
 
 ReadGraph 的唯一声明见 core.rs，组合 NodeAccess、EdgeAccess、NodeIds、EdgeIds、OutEdges、InEdges，并为满足条件的类型自动实现（包括 ?Sized）。它仅是应用便捷约束，不额外承诺邻居枚举、索引、快照或一致性；算法继续使用原来的最小 Trait。
 
@@ -110,7 +110,7 @@ NodeFiltered 沿用底层身份，节点可见性由稳定 ID 谓词决定；可
 | DenseNodeIndex | 保持原映射 | 保持原映射 | 不自动提供 |
 | Visitable | 底层全新空集合 | 底层全新空集合 | 底层空集合，可容纳可见节点超集 |
 
-DenseNodeIndex 独立于 NodeIndexable，声明见 index.rs；使用 node_at_dense 命名避免 from_* 的 Rust 方法惯例歧义。节点过滤不拥有重编号缓存；紧凑映射由独立 IndexedSubgraph 设计承接，当前已实现。单次遍历内图、谓词与索引映射均须稳定，GraphVersion 不能单独检测谓词变化。
+DenseNodeIndex 独立于 NodeIndexable，声明见 index.rs；使用 node_at_dense 命名避免 from_* 的 Rust 方法惯例歧义。节点过滤不拥有重编号缓存，沿用底层槽位。单次遍历内图、谓词与索引映射均须稳定，GraphVersion 不能单独检测谓词变化。
 
 新增视图及转发能力已由配对芯实现，反向、边过滤和默认遍历入口保持可运行。验收边界包括隐藏起点、隐藏任一端点、全隐藏、孤立节点、自环、平行边、节点/边过滤与反向嵌套，以及各访问入口、原始索引空洞和集合创建一致性；须验证节点过滤不被误声明为 DenseNodeIndex。
 
@@ -162,7 +162,7 @@ MapNodes / MapEdges、ValueMapper 及拥有值的 MappedNodeRef / MappedEdgeRef 
 
 数据适配器保留身份、拓扑、方向、原始和稠密索引及 Visitable，另一类元素数据访问直接透传；只读适配器不提供 GraphInsert/Remove、NodeMut/EdgeMut 或受控 setter，也不自动传播 Search/GraphSnapshot/GraphVersion。任何后续转发均须单独核对闭包捕获状态及可见性。
 
-MapIds 与 IndexedSubgraph 已按下节边界定稿声明，均无自动修改与缓存维护实现。当前没有强制 GraphAdaptor / GraphView 父 Trait。
+MapIds 不自动修改底层图。当前没有强制 GraphAdaptor / GraphView 父 Trait。
 
 ### 实现边界与验收场景
 
@@ -170,7 +170,7 @@ Reversed 与 EdgeFiltered 已适配所有权结构；Subgraph、Mapped、GraphAd
 
 后续验收须包含：仅 OutNeighbors 后端上的诱导子图、显式选边的隐藏双端点、共享引用与拥有中间层的链式类型、非 Clone 按值结果、Guard 释放及映射 panic、反向后映射的端点一致性、多次映射组合、原始/稠密索引与集合能力保持，以及负向编译约束（临时 Guard 引用不得逃逸、只读适配器不暴露修改）。
 
-## MapIds 与 IndexedSubgraph
+## MapIds
 
 身份翻译壳芯为 map_ids.rs / map_ids_inner.rs。IdMapping<I> 以关联 External 类型表达双向身份翻译；MapIds 拥有图及节点、边两类映射，不新建存储身份，不隐式过滤。调用方保证可见元素上的完整双射与稳定性；不要求构造时枚举全图验证。无效外部查询正常为空，已有元素无法转换或正反不一致为契约违例，显式 panic，不静默跳过。
 
@@ -178,21 +178,15 @@ Reversed 与 EdgeFiltered 已适配所有权结构；Subgraph、Mapped、GraphAd
 
 用户已明确批准两处迭代泛型约束：`SubgraphNodes` 的 `Iterator` 实现要求 `I::Item: Copy`，用于按值判定选择后保留候选；`TranslatedIds` 的 `Iterator` 实现要求 `I::Item: Copy + Eq`，用于翻译后比较 `mapping.to_internal(external) == Some(原内部ID)`。两者壳芯约束一致；GraphBase 的节点与边身份原本已满足这些条件。T28 与 T35–40 共用翻译入口，每项候选输出前正向缺失、反查缺失或反查不等于原身份均显式 panic，保持惰性、顺序与重复计数，不在构造时遍历验证。
 
-缓存子图壳芯为 indexed_subgraph.rs / indexed_subgraph_inner.rs。IndexedSubgraph::build 以 NodeIds + EdgeIds + EdgeEndpoints 构建固定选择，节点、边谓词各判定一次，之后不保留也不重新调用策略。持久缓存包含可见 ID、端点、双向边及邻居，空间 O(V'+E')；全图完整性验证的临时空间允许 O(V+E)，期望构建时间 O(V+E)（不含策略本身成本）。
+GraphAdaptExt 的 map_ids 入口委托给 MapIds::new。MapIds 不自动转发写入、Search、Snapshot 或 GraphVersion，不用底层版本推断映射有效性。
 
-构建检测重复节点/边、缺失端点和未知端点，Err 不发布半成品、不修改底层，不保证返还已消费的 G。边及邻接按底层 edge_ids 顺序建立，不保证和原后端专用邻接顺序相同。可见孤立节点保留，全隐藏为合法空缓存。
-
-IndexedSubgraph 使用自有 0..V' 紧凑位置，同时实现 NodeIndexable 与 DenseNodeIndex，不承诺保留底层槽位。Visitable 新建 HashSet，不依赖底层集合。数据访问仍来自底层，结构缓存不等于数据快照；底层拓扑、方向及身份在构建和使用期间均须稳定。内部并发后端应先取得 Snapshot View；无自动版本检查、重建或增量维护。更新选择或结构须重新 build，旧缓存不更新。缓存与原始视图的索引表不能混用。
-
-GraphAdaptExt 新增 map_ids 和 indexed_subgraph 组合入口，仅薄委托各自壳。两种适配器不自动转发写入、Search、Snapshot 或 GraphVersion，不用底层版本推断映射有效性。
-
-MapIds 与 IndexedSubgraph 及组合入口均已实现。验收边界包括：映射双射及无效查询、缺失映射 panic、外部端点一致、Guard 生命周期、索引反查、翻译访问集合与非 Clone 读取；缓存全隐藏/孤立/自环/平行边、选择仅构建时求值、完整性构建错误、自有稠密映射、与反向/映射组合及权重不复制。稳定性前提违例不承诺缓存失效自动检测。
+MapIds 及其组合入口已实现。验收边界包括：映射双射及无效查询、缺失映射 panic、外部端点一致、Guard 生命周期、索引反查、翻译访问集合与非 Clone 读取。
 
 ## 四库平铺布局
 
 用户确认将具体适配器迁入 graph-adaptor，并明确全部 src 目录不允许子目录。四库仅使用同目录 .rs 模块，壳与 _inner.rs 配对位置不变。
 
-graph-core 保留身份、引用、访问、枚举、可选编辑/索引/快照、Project、ReadGraph 及共享引用能力适配。graph-adaptor 承载 view、subgraph、selection、mapped、map_ids、indexed_subgraph、adapt_ext 及各配对芯；上述文件的真实路径均为 graph-adaptor/src/<文件名>，此前设计章节的裸文件名按此归属定位。
+graph-core 保留身份、引用、访问、枚举、可选编辑/索引/快照、Project、ReadGraph 及共享引用能力适配。graph-adaptor 承载 view、subgraph、selection、mapped、map_ids、adapt_ext 及各配对芯；上述文件的真实路径均为 graph-adaptor/src/<文件名>，此前设计章节的裸文件名按此归属定位。
 
 graph_query::Project 仍指向 core 的单源协议。适配器导入从 graph_core 模块或根迁移为 graph_adaptor；这是导入路径变更，core 不做反向兼容重导出以避免循环依赖。拆库阶段保持现有类型、字段、方法与行为；后续 126 项实现状态见文末。跨库集成测试更新导入并仅在 dev-dependencies 引入适配器。
 

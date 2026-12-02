@@ -1,5 +1,251 @@
 //! 视图的配对实现；核心结构与字段真实定义在父壳。
 use super::*;
+
+impl<G, F> EdgeFiltered<G, F> {
+    pub(crate) fn filter_parts(&self) -> (&G, &F) {
+        (&self.graph, &self.predicate)
+    }
+}
+
+impl<'a, I, F> FilterEdges<'a, I, F> {
+    pub(crate) fn from_candidates(iter: I, predicate: &'a F) -> Self {
+        Self { iter, predicate }
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncNodeIds,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    pub(super) fn filtered_async_node_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        self.graph.node_ids()
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncEdgeIds,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    pub(super) fn filtered_async_edge_ids_inner(
+        &self,
+    ) -> impl std::future::Future<
+        Output = Result<crate::AsyncFilteredEdges<'_, G::Cursor<'_>, F>, G::Error>,
+    > + Send {
+        let pending = self.graph.edge_ids();
+        async move {
+            Ok(crate::AsyncFilteredEdges::from_candidates(
+                pending.await?,
+                &self.predicate,
+            ))
+        }
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncOutEdges,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    pub(super) fn filtered_async_out_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<
+        Output = Result<crate::AsyncFilteredEdges<'_, G::Cursor<'_>, F>, G::Error>,
+    > + Send {
+        let pending = self.graph.out_edges(id);
+        async move {
+            Ok(crate::AsyncFilteredEdges::from_candidates(
+                pending.await?,
+                &self.predicate,
+            ))
+        }
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncInEdges,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    pub(super) fn filtered_async_in_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<
+        Output = Result<crate::AsyncFilteredEdges<'_, G::Cursor<'_>, F>, G::Error>,
+    > + Send {
+        let pending = self.graph.in_edges(id);
+        async move {
+            Ok(crate::AsyncFilteredEdges::from_candidates(
+                pending.await?,
+                &self.predicate,
+            ))
+        }
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncNodePresence,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    pub(super) fn filtered_async_contains_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, G::Error>> + Send + use<'_, G, F> {
+        // 实现时同步判断边选择并启动底层 Send Future，避免额外跨 await 捕获身份。
+        self.graph.contains_node(id)
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncEdgeEndpoints,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    pub(super) fn filtered_async_endpoints_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, G::Error>>
+           + Send
+           + use<'_, G, F> {
+        // 实现时同步判断边选择并启动底层 Send Future，避免额外跨 await 捕获身份。
+        let pending = (self.predicate)(id).then(|| self.graph.endpoints(id));
+        async move {
+            match pending {
+                Some(pending) => pending.await,
+                None => Ok(None),
+            }
+        }
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncNodeAccess,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    pub(super) fn filtered_async_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::NodeRef<'_>>, G::Error>> + Send {
+        // 实现时同步判断边选择并启动底层 Send Future，避免额外跨 await 捕获身份。
+        self.graph.node(id)
+    }
+}
+impl<G, F> EdgeFiltered<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    pub(super) fn filtered_async_edge_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::EdgeRef<'_>>, G::Error>> + Send {
+        // 实现时同步判断边选择并启动底层 Send Future，避免额外跨 await 捕获身份。
+        let pending = (self.predicate)(id).then(|| self.graph.edge(id));
+        async move {
+            match pending {
+                Some(pending) => pending.await,
+                None => Ok(None),
+            }
+        }
+    }
+}
+
+impl<R> ReversedEdgeRef<R> {
+    pub(super) fn inner_project<P>(&self) -> Option<<R as Project<P>>::Output<'_>>
+    where
+        R: Project<P>,
+    {
+        self.reference.project()
+    }
+}
+impl<G: AsyncNodeAccess> Reversed<G> {
+    pub(super) fn async_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::NodeRef<'_>>, G::Error>> + Send {
+        // 实现时在同步阶段把身份交给底层 Send Future，不额外跨 await 保存身份。
+        self.graph.node(id)
+    }
+}
+impl<G: AsyncEdgeAccess> Reversed<G> {
+    pub(super) fn async_edge_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<ReversedEdgeRef<G::EdgeRef<'_>>>, G::Error>>
+           + Send {
+        // 实现时同步取得底层读取 Future，再 await 并包装访问对象，保留唯一 Guard。
+        let pending = self.graph.edge(id);
+        async move {
+            Ok(pending
+                .await?
+                .map(|reference| ReversedEdgeRef { reference }))
+        }
+    }
+}
+impl<G: AsyncNodeIds> Reversed<G> {
+    pub(super) async fn async_node_ids_inner(&self) -> Result<G::Cursor<'_>, G::Error> {
+        self.graph.node_ids().await
+    }
+}
+impl<G: AsyncEdgeIds> Reversed<G> {
+    pub(super) async fn async_edge_ids_inner(&self) -> Result<G::Cursor<'_>, G::Error> {
+        self.graph.edge_ids().await
+    }
+}
+impl<G: AsyncInEdges> Reversed<G> {
+    pub(super) fn async_out_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时须在同步调用阶段把身份交给底层返回的 Send Future，不能额外捕获非 Send 身份。
+        self.graph.in_edges(id)
+    }
+}
+impl<G: AsyncOutEdges> Reversed<G> {
+    pub(super) fn async_in_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时须在同步调用阶段把身份交给底层返回的 Send Future，不能额外捕获非 Send 身份。
+        self.graph.out_edges(id)
+    }
+}
+impl<G: AsyncNodePresence> Reversed<G> {
+    pub(super) fn async_contains_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, G::Error>> + Send + use<'_, G> {
+        // 实现时须在同步调用阶段把身份交给底层返回的 Send Future，不能额外捕获非 Send 身份。
+        self.graph.contains_node(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints> Reversed<G>
+where
+    G::NodeId: Send,
+{
+    pub(super) fn async_endpoints_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, G::Error>>
+           + Send
+           + use<'_, G> {
+        let pending = self.graph.endpoints(id);
+        async move { Ok(pending.await?.map(|(source, target)| (target, source))) }
+    }
+}
+
+impl<G: NodePresence> Reversed<G> {
+    pub(super) fn inner_contains_node(&self, id: G::NodeId) -> bool {
+        self.graph.contains_node(id)
+    }
+}
+impl<G: NodePresence, F> EdgeFiltered<G, F> {
+    pub(super) fn inner_contains_node(&self, id: G::NodeId) -> bool {
+        self.graph.contains_node(id)
+    }
+}
 impl<'a, G: EdgeEndpoints + ?Sized, I: Iterator<Item = G::EdgeId>> EdgeNeighbors<'a, G, I> {
     pub(super) fn inner_new(graph: &'a G, edges: I, incoming: bool) -> Self {
         Self {

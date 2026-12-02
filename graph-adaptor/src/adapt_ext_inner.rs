@@ -1,4 +1,17 @@
 use super::*;
+pub(super) fn async_map_nodes<G: crate::AsyncNodeAccess, F: ValueMapper<G::Node>>(
+    graph: G,
+    mapper: F,
+) -> MapNodes<G, F> {
+    MapNodes::new(graph, mapper)
+}
+pub(super) fn async_map_edges<G: crate::AsyncEdgeAccess, F: ValueMapper<G::Edge>>(
+    graph: G,
+    mapper: F,
+) -> MapEdges<G, F> {
+    MapEdges::new(graph, mapper)
+}
+
 pub(super) fn map_ids<
     G: GraphBase,
     NM: crate::map_ids::IdMapping<G::NodeId>,
@@ -10,18 +23,6 @@ pub(super) fn map_ids<
 ) -> crate::map_ids::MapIds<G, NM, EM> {
     // 通过 MapIds::new 壳组合，不直连另一芯。
     crate::map_ids::MapIds::new(_graph, _nodes, _edges)
-}
-pub(super) fn indexed_subgraph<
-    G: crate::NodeIds + crate::EdgeIds + crate::EdgeEndpoints,
-    N: Selection<G::NodeId>,
-    E: Selection<G::EdgeId>,
->(
-    _graph: G,
-    _nodes: N,
-    _edges: E,
-) -> crate::indexed_subgraph::IndexedBuildResult<G> {
-    // 通过 IndexedSubgraph::build 壳组合，保持构建错误与所有权语义。
-    crate::indexed_subgraph::IndexedSubgraph::build(_graph, _nodes, _edges)
 }
 pub(super) fn subgraph<G: GraphBase, N: Selection<G::NodeId>>(
     _graph: G,

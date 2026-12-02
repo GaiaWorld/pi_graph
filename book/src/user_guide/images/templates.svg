@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 162" role="img" aria-labelledby="title">
+<title id="title">引用的是精确模板版本</title>
+<style>text{font:14px system-ui,'Microsoft YaHei',sans-serif;fill:#19344d;text-anchor:middle}</style>
+<rect width="856" height="162" rx="14" fill="#f8fbff"/><text x="428" y="32" font-weight="700">引用的是精确模板版本</text>
+<rect x="20" y="54" width="232" height="82" rx="12" fill="#e9f5ff" stroke="#487399"/><text x="136" y="81" font-weight="700">输入</text><text x="136" y="110">主图 root@3</text>
+<rect x="312" y="54" width="232" height="82" rx="12" fill="#e9f5ff" stroke="#487399"/><text x="428" y="81" font-weight="700">处理</text><text x="428" y="110">两个引用位分别展开</text>
+<rect x="604" y="54" width="232" height="82" rx="12" fill="#e9f5ff" stroke="#487399"/><text x="720" y="81" font-weight="700">输出</text><text x="720" y="110">两组独立节点与来源</text>
+<path d="M261 94h40m-7-7 7 7-7 7m259-7h40m-7-7 7 7-7 7" stroke="#365978" stroke-width="2" fill="none"/>
+</svg>

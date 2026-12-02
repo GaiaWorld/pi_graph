@@ -15,6 +15,5 @@ name = "graph_core"
 
 [dependencies]
 pi_result.workspace = true
-thiserror.workspace = true
 fixedbitset.workspace = true
 gat-lending-iterator.workspace = true

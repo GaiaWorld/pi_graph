@@ -4,7 +4,7 @@ mod indexed_inner;
 
 use crate::collection::{HashIndex, IndexCollection, IndexEnd};
 use graph_core::{GraphBase, PropertyKey, PropertyReplace};
-use graph_query::Equal;
+use crate::Equal;
 use graph_storage::{SparseGraph, SparseNodeId};
 use std::{convert::Infallible, hash::Hash};
 
@@ -132,7 +132,7 @@ where
     /// Invalid 或字段不符返回错误。返回迭代器借用 self，不借用 query。
     /// # Examples
     /// ```ignore
-    /// let query = graph_query::Equal { key: Username, value: "alice".to_owned() };
+    /// let query = graph_index::Equal { key: Username, value: "alice".to_owned() };
     /// let ids: Vec<_> = graph.search_nodes(&query)?.collect();
     /// ```
     pub fn search_nodes(

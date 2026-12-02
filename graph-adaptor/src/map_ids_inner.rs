@@ -1,5 +1,484 @@
 //! 身份翻译配对实现；已有身份转换须满足完整映射与往返契约。
+
+impl<'q, Q: ?Sized> IdentityIndependent<'q, Q> {
+    pub(super) fn identity_independent_new_inner(_condition: &'q Q) -> Self {
+        Self {
+            condition: _condition,
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    pub(super) fn search_nodes_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<<Self as NodeSearch<IdentityIndependent<'q, Q>>>::Iter<'a>, G::Error>
+    where
+        G: NodeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        Ok(TranslatedIds {
+            _mapping: &self._nodes,
+            _iter: Some(self._graph.search_nodes(_condition.condition)?)
+                .into_iter()
+                .flatten(),
+        })
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    pub(super) fn search_edges_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<<Self as EdgeSearch<IdentityIndependent<'q, Q>>>::Iter<'a>, G::Error>
+    where
+        G: EdgeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        Ok(TranslatedIds {
+            _mapping: &self._edges,
+            _iter: Some(self._graph.search_edges(_condition.condition)?)
+                .into_iter()
+                .flatten(),
+        })
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId>,
+    EM: IdMapping<G::EdgeId>,
+{
+    pub(super) fn search_adjacent_edges_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _anchor: NM::External,
+        _direction: EdgeDirection,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> Result<<Self as AdjacentEdgeSearch<IdentityIndependent<'q, Q>>>::Iter<'a>, G::Error>
+    where
+        G: AdjacentEdgeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        let candidates = checked_anchor(&self._nodes, _anchor)
+            .map(|anchor| {
+                self._graph
+                    .search_adjacent_edges(anchor, _direction, _condition.condition)
+            })
+            .transpose()?;
+        Ok(TranslatedIds {
+            _mapping: &self._edges,
+            _iter: candidates.into_iter().flatten(),
+        })
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_search_nodes_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<
+        Output = Result<
+            <Self as AsyncNodeSearch<IdentityIndependent<'q, Q>>>::Cursor<'a>,
+            G::Error,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncNodeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        let pending = self._graph.search_nodes(_condition.condition);
+        async move {
+            let active = Some(pending.await?);
+            Ok(AsyncTranslatedIds {
+                mapping: &self._nodes,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_search_edges_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<
+        Output = Result<
+            <Self as AsyncEdgeSearch<IdentityIndependent<'q, Q>>>::Cursor<'a>,
+            G::Error,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncEdgeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        let pending = self._graph.search_edges(_condition.condition);
+        async move {
+            let active = Some(pending.await?);
+            Ok(AsyncTranslatedIds {
+                mapping: &self._edges,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: GraphBase,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_search_adjacent_edges_translated_inner<'a, 'q, Q: ?Sized>(
+        &'a self,
+        _anchor: NM::External,
+        _direction: EdgeDirection,
+        _condition: &'a IdentityIndependent<'q, Q>,
+    ) -> impl std::future::Future<
+        Output = Result<
+            <Self as AsyncAdjacentEdgeSearch<IdentityIndependent<'q, Q>>>::Cursor<'a>,
+            G::Error,
+        >,
+    > + Send
+           + 'a
+    where
+        G: AsyncAdjacentEdgeSearch<Q>,
+        Q: 'a,
+        'q: 'a,
+    {
+        let pending = checked_anchor(&self._nodes, _anchor).map(|anchor| {
+            self._graph
+                .search_adjacent_edges(anchor, _direction, _condition.condition)
+        });
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await?),
+                None => None,
+            };
+            Ok(AsyncTranslatedIds {
+                mapping: &self._edges,
+                active,
+            })
+        }
+    }
+}
+
+impl<R, N> TranslatedNodeRef<R, N> {
+    pub(super) fn translated_project_inner<P>(&self) -> Option<<R as Project<P>>::Output<'_>>
+    where
+        R: Project<P>,
+    {
+        self._reference.project()
+    }
+}
+
+impl<R, N, E> TranslatedEdgeRef<R, N, E> {
+    pub(super) fn translated_project_inner<P>(&self) -> Option<<R as Project<P>>::Output<'_>>
+    where
+        R: Project<P>,
+    {
+        self._reference.project()
+    }
+}
+
+impl<M, R> AsyncTranslatedIds<'_, M, R>
+where
+    R: AsyncCursor,
+    R::Item: Copy + Eq,
+    M: IdMapping<R::Item> + Sync,
+{
+    pub(super) async fn async_translated_next_inner(
+        &mut self,
+    ) -> Result<Option<M::External>, R::Error> {
+        let Some(cursor) = self.active.as_mut() else {
+            return Ok(None);
+        };
+        match cursor.next().await {
+            Ok(Some(id)) => Ok(Some(translate(self.mapping, id))),
+            terminal => {
+                self.active = None;
+                terminal.map(|_| None)
+            }
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncNodeIds,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_ids_node_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<<Self as AsyncNodeIds>::Cursor<'_>, G::Error>> + Send
+    {
+        let pending = self._graph.node_ids();
+        async move {
+            let active = Some(pending.await?);
+            Ok(AsyncTranslatedIds {
+                mapping: &self._nodes,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncEdgeIds,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_ids_edge_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<<Self as AsyncEdgeIds>::Cursor<'_>, G::Error>> + Send
+    {
+        let pending = self._graph.edge_ids();
+        async move {
+            let active = Some(pending.await?);
+            Ok(AsyncTranslatedIds {
+                mapping: &self._edges,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncOutEdges,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_ids_out_edges_inner(
+        &self,
+        _node: NM::External,
+    ) -> impl std::future::Future<Output = Result<<Self as AsyncOutEdges>::Cursor<'_>, G::Error>> + Send
+    {
+        let pending = checked_anchor(&self._nodes, _node).map(|node| self._graph.out_edges(node));
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await?),
+                None => None,
+            };
+            Ok(AsyncTranslatedIds {
+                mapping: &self._edges,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncInEdges,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+{
+    pub(super) fn async_ids_in_edges_inner(
+        &self,
+        _node: NM::External,
+    ) -> impl std::future::Future<Output = Result<<Self as AsyncInEdges>::Cursor<'_>, G::Error>> + Send
+    {
+        let pending = checked_anchor(&self._nodes, _node).map(|node| self._graph.in_edges(node));
+        async move {
+            let active = match pending {
+                Some(pending) => Some(pending.await?),
+                None => None,
+            };
+            Ok(AsyncTranslatedIds {
+                mapping: &self._edges,
+                active,
+            })
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncNodePresence,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+{
+    pub(super) fn async_ids_contains_node_inner(
+        &self,
+        _id: NM::External,
+    ) -> impl std::future::Future<Output = Result<bool, G::Error>> + Send + use<'_, G, NM, EM> {
+        let pending = self
+            ._nodes
+            .to_internal(_id)
+            .map(|id| self._graph.contains_node(id));
+        async move {
+            let Some(pending) = pending else {
+                return Ok(false);
+            };
+            let exists = pending.await?;
+            if exists {
+                assert!(
+                    checked_anchor(&self._nodes, _id).is_some(),
+                    "node mapping must round trip"
+                );
+            }
+            Ok(exists)
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncNodeAccess,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+{
+    pub(super) fn async_ids_node_inner(
+        &self,
+        _id: NM::External,
+    ) -> impl std::future::Future<
+        Output = Result<Option<<Self as AsyncNodeAccess>::NodeRef<'_>>, G::Error>,
+    > + Send {
+        let pending = self._nodes.to_internal(_id).map(|id| self._graph.node(id));
+        async move {
+            let Some(pending) = pending else {
+                return Ok(None);
+            };
+            Ok(pending.await?.map(|reference| {
+                assert!(
+                    translate(&self._nodes, reference.id()) == _id,
+                    "node mapping must round trip"
+                );
+                TranslatedNodeRef {
+                    _reference: reference,
+                    _id,
+                }
+            }))
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncEdgeAccess,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    NM::External: Send,
+    EM::External: Send,
+{
+    pub(super) fn async_ids_edge_inner(
+        &self,
+        _id: EM::External,
+    ) -> impl std::future::Future<
+        Output = Result<Option<<Self as AsyncEdgeAccess>::EdgeRef<'_>>, G::Error>,
+    > + Send {
+        let pending = self._edges.to_internal(_id).map(|id| self._graph.edge(id));
+        async move {
+            let Some(pending) = pending else {
+                return Ok(None);
+            };
+            Ok(pending.await?.map(|reference| {
+                assert!(
+                    translate(&self._edges, reference.id()) == _id,
+                    "edge mapping must round trip"
+                );
+                let _source = translate(&self._nodes, reference.source());
+                let _target = translate(&self._nodes, reference.target());
+                TranslatedEdgeRef {
+                    _reference: reference,
+                    _id,
+                    _source,
+                    _target,
+                }
+            }))
+        }
+    }
+}
+impl<G, NM, EM> MapIds<G, NM, EM>
+where
+    G: AsyncEdgeEndpoints,
+    NM: IdMapping<G::NodeId> + Sync,
+    EM: IdMapping<G::EdgeId> + Sync,
+    EM::External: Send,
+{
+    pub(super) fn async_ids_endpoints_inner(
+        &self,
+        _id: EM::External,
+    ) -> impl std::future::Future<Output = Result<Option<(NM::External, NM::External)>, G::Error>>
+           + Send
+           + use<'_, G, NM, EM> {
+        let pending = self
+            ._edges
+            .to_internal(_id)
+            .map(|id| self._graph.endpoints(id));
+        async move {
+            let Some(pending) = pending else {
+                return Ok(None);
+            };
+            Ok(pending.await?.map(|(source, target)| {
+                assert!(
+                    checked_anchor(&self._edges, _id).is_some(),
+                    "edge mapping must round trip"
+                );
+                (
+                    translate(&self._nodes, source),
+                    translate(&self._nodes, target),
+                )
+            }))
+        }
+    }
+}
 use super::*;
+
+fn checked_anchor<I: Copy + Eq, M: IdMapping<I>>(mapping: &M, external: M::External) -> Option<I> {
+    let internal = mapping.to_internal(external)?;
+    assert!(
+        mapping.to_external(internal) == Some(external),
+        "identity mapping must round trip"
+    );
+    Some(internal)
+}
+
+fn translate<I: Copy + Eq, M: IdMapping<I>>(mapping: &M, internal: I) -> M::External {
+    let external = mapping
+        .to_external(internal)
+        .expect("existing identity must have a mapping");
+    assert!(
+        mapping.to_internal(external) == Some(internal),
+        "identity mapping must round trip"
+    );
+    external
+}
+
+impl<G: NodePresence, NM: IdMapping<G::NodeId>, EM: IdMapping<G::EdgeId>> MapIds<G, NM, EM> {
+    pub(super) fn inner_contains_node(&self, id: NM::External) -> bool {
+        let Some(node) = self._nodes.to_internal(id) else {
+            return false;
+        };
+        if !self._graph.contains_node(node) {
+            return false;
+        }
+        assert!(
+            self._nodes.to_external(node) == Some(id),
+            "node mapping must round trip"
+        );
+        true
+    }
+}
 #[cfg(test)]
 #[test]
 fn t28_translates_lazily_without_skipping_missing_ids() {

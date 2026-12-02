@@ -53,9 +53,16 @@ impl<R: EdgeRef> EdgeRef for Guard<R> {
         self.reference.weight()
     }
 }
-#[derive(Debug, thiserror::Error)]
-#[error("injected backend failure")]
+#[derive(Debug)]
 struct Injected;
+
+impl std::fmt::Display for Injected {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("injected backend failure")
+    }
+}
+
+impl std::error::Error for Injected {}
 struct Backend {
     storage: Storage,
     fail: Rc<Cell<bool>>,
@@ -635,6 +642,7 @@ fn dynamic_ports_keep_connections_on_rename_and_never_reuse_deleted_ids() {
         node: target,
         port: 9,
     };
+    // ANCHOR: port_replace
     let edge = graph.connect(from, to, String::from("value")).unwrap();
     let mut renamed = Node::new(&[10, 9], &[1], InputMode::Array);
     renamed.inputs[1].name = "renamed";
@@ -661,6 +669,7 @@ fn dynamic_ports_keep_connections_on_rename_and_never_reuse_deleted_ids() {
         .unwrap_err();
     assert_eq!(error.current_context(), &PortGraphError::PortIdReused);
     assert_eq!(graph.revision(), revision);
+    // ANCHOR_END: port_replace
     // 同节点另一方向使用同号，其他节点的历史也互不干扰。
     graph
         .replace_node(target, Node::new(&[10], &[1, 9], InputMode::Array))

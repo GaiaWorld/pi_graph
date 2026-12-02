@@ -92,6 +92,7 @@ fn dense_graph_implements_basic_capabilities() {
 
 #[test]
 fn sparse_generation_and_dense_compaction_preserve_topology() {
+    // ANCHOR: storage_identity
     let mut graph = SparseGraph::<i32, ()>::new();
     let a = graph.insert_node(1).unwrap();
     let b = graph.insert_node(2).unwrap();
@@ -130,6 +131,7 @@ fn sparse_generation_and_dense_compaction_preserve_topology() {
     assert_eq!(*graph.node(moved).unwrap().weight(), 3);
     assert!(graph.node(nodes[3]).is_none());
     assert_eq!(graph.edge_count(), 3);
+    // ANCHOR_END: storage_identity
     for edge in graph.edge_ids() {
         let (s, t) = graph.endpoints(edge).unwrap();
         assert!(graph.out_edges(s).any(|id| id == edge));
@@ -174,6 +176,7 @@ where
         vec![b]
     );
     assert_eq!(EdgeSearch::search_edges(&graph, &query).unwrap().count(), 1);
+    // ANCHOR: storage_batch
     assert!(!G::DATA_STABLE);
     assert!(graph.snapshot().is_ok());
     let version = graph.version();
@@ -193,6 +196,7 @@ where
     assert!(version == graph.version());
     assert_eq!(graph.node_ids().count(), 2);
     assert_eq!(graph.edge_ids().count(), 1);
+    // ANCHOR_END: storage_batch
     let edits = vec![
         TopologyEdit::RemoveNode { node: a },
         TopologyEdit::InsertEdge {

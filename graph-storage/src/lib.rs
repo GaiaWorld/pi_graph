@@ -22,11 +22,14 @@
 mod common;
 pub mod async_read;
 mod batch;
-pub use async_read::{SparseAsyncNeighbors, SparseAsyncRead};
+pub use async_read::{SparseAsyncEdges, SparseAsyncMatches, SparseAsyncNeighbors, SparseAsyncRead};
 pub mod dense;
 pub mod grid;
 pub mod port_graph;
 pub mod sparse;
+pub mod sparse_adjacent;
+pub use sparse_adjacent::SparseAdjacentMatches;
+mod sparse_identity;
 
 pub use common::{GraphError, SlotVisitMap, VecVisitMap};
 pub use dense::{DenseEdgeId, DenseGraph, DenseNodeId, DenseOrderError};

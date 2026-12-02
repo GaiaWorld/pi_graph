@@ -9,8 +9,31 @@ use crate::{EdgeAccess, GraphBase, NodeAccess};
 
 /// 所有图的只读组合入口；self 可为 &G 或已有适配器，返回值拥有中间层。
 /// 构造不复制底层图；仅 map_ids 改变对外身份表示，不创建存储身份。
-/// 能力按具体适配器逐项传播，不自动暴露修改接口；indexed_subgraph 额外构建结构缓存。
+/// 能力按具体适配器逐项传播，不自动暴露修改接口。
 pub trait GraphAdaptExt: GraphBase + Sized {
+    /// # 用途
+    /// self 为支持异步节点访问的图，mapper 同步借就绪数据产生独立值，不得借临时输入逃逸。
+    /// 构造只转移 self 和 mapper，不 await、不读取、不执行映射；返回现有 MapNodes。
+    /// 属性读取时才映射，所需 Send/Sync 约束由返回视图的异步能力要求，不额外授予写能力。
+    fn async_map_nodes<F>(self, mapper: F) -> MapNodes<Self, F>
+    where
+        Self: crate::AsyncNodeAccess,
+        F: ValueMapper<<Self as crate::AsyncNodeAccess>::Node>,
+    {
+        adapt_ext_inner::async_map_nodes(self, mapper)
+    }
+    /// # 用途
+    /// self 为支持异步边访问的图，mapper 同步借就绪数据产生独立值，不得借临时输入逃逸。
+    /// 构造只转移 self 和 mapper，不 await、不读取、不执行映射；返回现有 MapEdges。
+    /// 属性读取时才映射，所需 Send/Sync 约束由返回视图的异步能力要求，不额外授予写能力。
+    fn async_map_edges<F>(self, mapper: F) -> MapEdges<Self, F>
+    where
+        Self: crate::AsyncEdgeAccess,
+        F: ValueMapper<<Self as crate::AsyncEdgeAccess>::Edge>,
+    {
+        adapt_ext_inner::async_map_edges(self, mapper)
+    }
+
     /// nodes、edges：覆盖当前可见元素的稳定双向映射；构造不验证全图，不复制数据。
     /// 对外 ID 类型会改变，拓扑不变；已有元素无法转换是契约违例，不静默过滤。
     fn map_ids<
@@ -22,19 +45,6 @@ pub trait GraphAdaptExt: GraphBase + Sized {
         edges: EM,
     ) -> crate::map_ids::MapIds<Self, NM, EM> {
         adapt_ext_inner::map_ids(self, nodes, edges)
-    }
-    /// nodes、edges：本次选择策略，构建后不再调用；self 须在构建和全部使用期间拓扑稳定。
-    /// 扫描完整身份与端点，成功返回固定结构缓存，错误不发布半成品，不保证返还 self。
-    /// 自有稠密索引不等于底层槽位，权重不复制；全部失败语义见 IndexedSubgraph::build。
-    fn indexed_subgraph<N: Selection<Self::NodeId>, E: Selection<Self::EdgeId>>(
-        self,
-        nodes: N,
-        edges: E,
-    ) -> crate::indexed_subgraph::IndexedBuildResult<Self>
-    where
-        Self: crate::NodeIds + crate::EdgeIds + crate::EdgeEndpoints,
-    {
-        adapt_ext_inner::indexed_subgraph(self, nodes, edges)
     }
     /// nodes：节点集合或选择策略，须在遍历期间稳定；构造惰性节点诱导子图。
     fn subgraph<N: Selection<Self::NodeId>>(self, nodes: N) -> Subgraph<Self, N, AllEdges> {

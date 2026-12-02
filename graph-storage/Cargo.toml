@@ -15,7 +15,6 @@ name = "graph_storage"
 
 [dependencies]
 pi_result.workspace = true
-thiserror.workspace = true
 graph-core.workspace = true
 graph-query.workspace = true
 fixedbitset.workspace = true
@@ -23,5 +22,6 @@ pi_slotmap.workspace = true
 pi_slot_deque.workspace = true
 
 [dev-dependencies]
+futures-core = { version = "0.3", default-features = false }
 graph-algo.workspace = true
 graph-adaptor.workspace = true

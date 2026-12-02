@@ -229,7 +229,11 @@ fn dense_reordered_entities_survive_edge_and_node_relocation() {
     let e1 = graph.insert_edge(a, a, 20).unwrap();
     let e2 = graph.insert_edge(a, b, 30).unwrap();
     let e3 = graph.insert_edge(a, b, 40).unwrap();
-    graph.reorder_out_edges(a, &[e2, e3, e0, e1]).unwrap();
+    // ANCHOR: storage_reorder
+    assert!(graph.reorder_out_edges(a, &[e2, e3, e0, e1]).unwrap());
+    assert_eq!(graph.out_edges(a).collect::<Vec<_>>(), [e2, e3, e0, e1]);
+    assert_eq!(graph.endpoints(e2), Some((a, b)));
+    // ANCHOR_END: storage_reorder
     graph.remove_edge(e0).unwrap();
     assert!(graph.edge(e0).is_none());
     assert!(graph.edge(e3).is_none());

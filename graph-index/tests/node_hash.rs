@@ -1,6 +1,6 @@
 use graph_core::{GraphInsert, NodeProperty, PropertyKey, PropertyReplace};
+use graph_index::Equal;
 use graph_index::{HashIndex, IndexEnd, IndexedGraph};
-use graph_query::Equal;
 use graph_storage::{SparseGraph, SparseNodeId};
 
 #[derive(Debug)]
@@ -44,6 +44,7 @@ fn interrupted_update_blocks_queries_until_rebuild() {
     use std::panic::{catch_unwind, AssertUnwindSafe};
     let mut graph = Graph::new(SparseGraph::new(), Username, ()).unwrap();
     let id = graph.insert_node(Person::User("before".into())).unwrap();
+    // ANCHOR: index_rebuild
     let result = catch_unwind(AssertUnwindSafe(|| {
         let _ = graph.set_node_property(id, Username, "!panic".into());
     }));
@@ -59,14 +60,59 @@ fn interrupted_update_blocks_queries_until_rebuild() {
     assert_eq!(graph.index_state(), IndexState::Ready);
     assert!(find(&graph, "before").is_empty());
     assert_eq!(find(&graph, "!panic"), vec![id]);
+    // ANCHOR_END: index_rebuild
 }
 type Graph = IndexedGraph<SparseGraph<Person, ()>, HashIndex<Username, SparseNodeId>, IndexEnd>;
+
+// 完整选取索引候选后，再走受控字段更新接口。
+fn rename_matches(
+    graph: &mut Graph,
+    before: &str,
+    after: &str,
+) -> Result<
+    graph_query::WriteReport<SparseNodeId, graph_index::NodeHashError>,
+    graph_index::IndexedGraphError<std::convert::Infallible, std::convert::Infallible>,
+> {
+    graph_query::select_and_write(
+        graph,
+        |view| {
+            let query = Equal {
+                key: Username,
+                value: before.to_owned(),
+            };
+            Ok(view.search_nodes(&query)?.collect())
+        },
+        |graph, &id| graph.set_node_property(id, Username, after.to_owned()),
+    )
+}
 fn find(graph: &Graph, name: &str) -> Vec<SparseNodeId> {
     let query = Equal {
         key: Username,
         value: name.to_owned(),
     };
     graph.search_nodes(&query).unwrap().collect()
+}
+
+#[test]
+fn guide_hash_lookup_and_batch_rename_keep_index_current() {
+    // ANCHOR: guide_hash
+    let mut graph = Graph::new(SparseGraph::new(), Username, ()).unwrap();
+    let id = graph.insert_node(Person::User("alice".into())).unwrap();
+    let before = Equal {
+        key: Username,
+        value: "alice".into(),
+    };
+    assert_eq!(
+        graph.search_nodes(&before).unwrap().collect::<Vec<_>>(),
+        [id]
+    );
+
+    let report = rename_matches(&mut graph, "alice", "bob").unwrap();
+    assert_eq!(report.completed, 1);
+    assert!(report.failure.is_none());
+    assert!(graph.search_nodes(&before).unwrap().next().is_none());
+    assert_eq!(find(&graph, "bob"), [id]);
+    // ANCHOR_END: guide_hash
 }
 
 #[test]

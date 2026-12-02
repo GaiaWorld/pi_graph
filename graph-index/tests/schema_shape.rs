@@ -8,7 +8,8 @@ use graph_index::{
     ConfigureField, EdgeIndexes, FieldLookup, HashSlot, IndexedGraph, ModelIndexes, NodeIndexes,
     PrepareField, SchemaError, SchemaKey, SortedSlot,
 };
-use graph_query::{NodeSearch, PredicateExt, PropertyQueryExt, SortDirection};
+use graph_core::NodeSearch;
+use graph_index::{PredicateExt, PropertyQueryExt, SortDirection};
 use graph_storage::{SparseGraph, SparseNodeId};
 use std::{hash::Hash, marker::PhantomData, ops::Bound};
 

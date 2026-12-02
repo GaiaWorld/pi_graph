@@ -2,6 +2,332 @@
 #[path = "mapped_inner.rs"]
 mod mapped_inner;
 use crate::*;
+impl<N, V, P> Project<P> for MappedNodeRef<N, V>
+where
+    V: Project<P>,
+{
+    type Output<'a>
+        = V::Output<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为拥有映射值的访问对象；只投影当前值，不读取源图、不重新求值 mapper。
+    /// P 为映射值支持的投影类别；None 原样保留，输出借用不超过本次 self 借用。
+    /// 不投影映射前模型，不复制数据、不提供可写能力，身份及端点不变。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.mapped_project_inner::<P>()
+    }
+}
+impl<N, E, V, P> Project<P> for MappedEdgeRef<N, E, V>
+where
+    V: Project<P>,
+{
+    type Output<'a>
+        = V::Output<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为拥有映射值的访问对象；只投影当前值，不读取源图、不重新求值 mapper。
+    /// P 为映射值支持的投影类别；None 原样保留，输出借用不超过本次 self 借用。
+    /// 不投影映射前模型，不复制数据、不提供可写能力，身份及端点不变。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.mapped_project_inner::<P>()
+    }
+}
+
+impl<G, F> AsyncNodeAccess for MapNodes<G, F>
+where
+    G: AsyncNodeAccess,
+    F: ValueMapper<G::Node> + Sync,
+    F::Output: Send,
+    G::NodeId: Send,
+{
+    type Node = F::Output;
+    type Error = G::Error;
+    type NodeRef<'a>
+        = MappedNodeRef<G::NodeId, F::Output>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定数据映射视图，id 为原身份；缺失 None 和读取错误原样保留。
+    /// 读取成功后借底层权重同步调用 mapper 一次，返回拥有值的对象；释放底层 Guard 后交付。
+    /// 不缓存、不克隆模型、不修改图；取消读取资源回收沿用底层，映射 panic 不保证恢复。
+    fn node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::NodeRef<'_>>, Self::Error>> + Send
+    {
+        // 设计已确认：同步阶段启动底层读取 Future；Some 保存身份，借权重映射一次。
+        // 映射完成释放底层对象，返回拥有值的引用；None/Err 不执行 mapper，映射后同次 poll 交付。
+        self.mapped_async_node_inner(id)
+    }
+}
+impl<G, F> AsyncEdgeAccess for MapNodes<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: Sync,
+{
+    type Edge = G::Edge;
+    type Error = G::Error;
+    type EdgeRef<'a>
+        = G::EdgeRef<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定数据映射视图，id 为原身份；缺失 None 和读取错误原样保留。
+    /// 未映射元素原样转发底层对象，不执行 mapper。
+    /// 不缓存、不克隆模型、不修改图；取消读取资源回收沿用底层，映射 panic 不保证恢复。
+    fn edge(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::EdgeRef<'_>>, Self::Error>> + Send
+    {
+        self.mapped_async_edge_inner(id)
+    }
+}
+impl<G, F> AsyncNodeAccess for MapEdges<G, F>
+where
+    G: AsyncNodeAccess,
+    F: Sync,
+{
+    type Node = G::Node;
+    type Error = G::Error;
+    type NodeRef<'a>
+        = G::NodeRef<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定数据映射视图，id 为原身份；缺失 None 和读取错误原样保留。
+    /// 未映射元素原样转发底层对象，不执行 mapper。
+    /// 不缓存、不克隆模型、不修改图；取消读取资源回收沿用底层，映射 panic 不保证恢复。
+    fn node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::NodeRef<'_>>, Self::Error>> + Send
+    {
+        self.mapped_async_node_inner(id)
+    }
+}
+impl<G, F> AsyncEdgeAccess for MapEdges<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: ValueMapper<G::Edge> + Sync,
+    F::Output: Send,
+    G::EdgeId: Send,
+    G::NodeId: Send,
+{
+    type Edge = F::Output;
+    type Error = G::Error;
+    type EdgeRef<'a>
+        = MappedEdgeRef<G::NodeId, G::EdgeId, F::Output>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定数据映射视图，id 为原身份；缺失 None 和读取错误原样保留。
+    /// 读取成功后借底层权重同步调用 mapper 一次，返回拥有值的对象；释放底层 Guard 后交付。
+    /// 不缓存、不克隆模型、不修改图；取消读取资源回收沿用底层，映射 panic 不保证恢复。
+    fn edge(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::EdgeRef<'_>>, Self::Error>> + Send
+    {
+        // 设计已确认：同步阶段启动底层读取 Future；Some 保存身份及当前方向双端点，借权重映射一次。
+        // 映射完成释放底层对象，返回拥有值的引用；None/Err 不执行 mapper，映射后同次 poll 交付。
+        self.mapped_async_edge_inner(id)
+    }
+}
+
+impl<G: AsyncNodeIds, F: Sync> AsyncNodeIds for MapNodes<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn node_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_node_ids_inner()
+    }
+}
+impl<G: AsyncEdgeIds, F: Sync> AsyncEdgeIds for MapNodes<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn edge_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_edge_ids_inner()
+    }
+}
+impl<G: AsyncOutEdges, F: Sync> AsyncOutEdges for MapNodes<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn out_edges(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_out_edges_inner(id)
+    }
+}
+impl<G: AsyncInEdges, F: Sync> AsyncInEdges for MapNodes<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn in_edges(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_in_edges_inner(id)
+    }
+}
+impl<G: AsyncNodePresence, F: Sync> AsyncNodePresence for MapNodes<G, F> {
+    type Error = G::Error;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn contains_node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, Self::Error>> + Send {
+        self.mapped_async_contains_node_inner(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints, F: Sync> AsyncEdgeEndpoints for MapNodes<G, F> {
+    type Error = G::Error;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn endpoints(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(Self::NodeId, Self::NodeId)>, Self::Error>>
+           + Send {
+        self.mapped_async_endpoints_inner(id)
+    }
+}
+impl<G: AsyncNodeIds, F: Sync> AsyncNodeIds for MapEdges<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn node_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_node_ids_inner()
+    }
+}
+impl<G: AsyncEdgeIds, F: Sync> AsyncEdgeIds for MapEdges<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn edge_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_edge_ids_inner()
+    }
+}
+impl<G: AsyncOutEdges, F: Sync> AsyncOutEdges for MapEdges<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn out_edges(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_out_edges_inner(id)
+    }
+}
+impl<G: AsyncInEdges, F: Sync> AsyncInEdges for MapEdges<G, F> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn in_edges(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.mapped_async_in_edges_inner(id)
+    }
+}
+impl<G: AsyncNodePresence, F: Sync> AsyncNodePresence for MapEdges<G, F> {
+    type Error = G::Error;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn contains_node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, Self::Error>> + Send {
+        self.mapped_async_contains_node_inner(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints, F: Sync> AsyncEdgeEndpoints for MapEdges<G, F> {
+    type Error = G::Error;
+    /// # 用途
+    /// self 为数据映射视图；id 为原身份；拓扑、可见性、方向和顺序沿用底层，不执行 mapper 或读取映射数据。
+    /// 错误原样传播，不物化结果、不新增快照；取消及资源回收沿用底层。
+    fn endpoints(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(Self::NodeId, Self::NodeId)>, Self::Error>>
+           + Send {
+        self.mapped_async_endpoints_inner(id)
+    }
+}
+
+impl<G: NodePresence, F> NodePresence for MapNodes<G, F> {
+    /// # 用途
+    /// self 为数据映射视图，id 为原节点身份；存在性沿用源图，不执行 mapper、不读权重。
+    /// 缺失或代际失效为 false，节点集合不变，不修改图。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        self.inner_contains_node(id)
+    }
+}
+impl<G: NodePresence, F> NodePresence for MapEdges<G, F> {
+    /// # 用途
+    /// self 为数据映射视图，id 为原节点身份；存在性沿用源图，不执行 mapper、不读权重。
+    /// 缺失或代际失效为 false，节点集合不变，不修改图。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        self.inner_contains_node(id)
+    }
+}
 
 impl<G: NodeIds, F> NodeIds for MapNodes<G, F> {
     type NodeIds<'a>

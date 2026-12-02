@@ -15,3 +15,5 @@ name = "graph_query"
 
 [dependencies]
 graph-core.workspace = true
+graph-walk.workspace = true
+futures-core = { version = "0.3", default-features = false }

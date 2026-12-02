@@ -7,19 +7,33 @@ use graph_core::*;
 
 pub mod adapt_ext;
 pub mod adaptors;
-pub mod indexed_subgraph;
+pub mod async_filtered_search;
+pub mod async_mapped_search;
+pub use async_mapped_search::{
+    AdjacentCandidateError, AsyncMappedAdjacentCandidates, AsyncMappedEdgeSearch,
+    AsyncMappedNodeSearch, AsyncMappedSearchError,
+};
+pub mod filtered_search;
+pub use async_filtered_search::AsyncFilteredEdges;
 pub mod map_ids;
 pub mod mapped;
+pub mod mapped_search;
+pub use mapped_search::MappedSearchError;
 pub mod node_filtered;
+pub mod reversed_search;
+pub use filtered_search::SelectionIndependent;
+pub mod async_subgraph;
 pub mod selection;
 pub mod subgraph;
+pub use async_subgraph::AsyncSubgraphNodes;
 pub mod view;
+pub use reversed_search::DirectionIndependent;
 
 pub use adapt_ext::GraphAdaptExt;
-pub use indexed_subgraph::{IndexedBuildResult, IndexedSubgraph, IndexedSubgraphError};
-pub use map_ids::{IdMapping, MapIds};
+pub use map_ids::{IdMapping, IdentityIndependent, MapIds};
 pub use mapped::{MapEdges, MapNodes, MappedEdgeRef, MappedNodeRef, ValueMapper};
 pub use node_filtered::NodeFiltered;
 pub use selection::{AllEdges, AllNodes, Predicate, SelectedEdges, Selection};
 pub use subgraph::Subgraph;
+pub use subgraph::{AsyncSubgraphEdges, SubgraphReadError};
 pub use view::{EdgeFiltered, Reversed};

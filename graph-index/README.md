@@ -15,7 +15,7 @@ type Users = graph_index::IndexedGraph<
 
 let mut users = Users::new(source, Username, ())?;
 let id = users.insert_node(Person::User("alice".into()))?;
-let query = graph_query::Equal { key: Username, value: "alice".into() };
+let query = graph_index::Equal { key: Username, value: "alice".into() };
 let matches: Vec<_> = users.search_nodes(&query)?.collect();
 users.set_node_property(id, Username, "bob".into())?;
 users.remove_node(id)?;

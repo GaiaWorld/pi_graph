@@ -2,6 +2,8 @@
 
 基于能力 trait 的 Rust 图工作区，当前版本 **0.6.0**。
 
+中文用法见 [用户指南](book/src/SUMMARY.md)；运行 `mdbook serve book` 可在浏览器查看。
+
 | 包名 | Rust 库名 | 职责 |
 |---|---|---|
 | pi_graph_core | graph_core | 身份、访问、邻接、投影、索引和快照协议 |

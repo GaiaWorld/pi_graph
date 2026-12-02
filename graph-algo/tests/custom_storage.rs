@@ -4,7 +4,8 @@ use graph_core::{
     EdgeAccess, EdgeEndpoints, EdgeIds, EdgeRef, EdgeReference, GraphBase, InEdges, InNeighbors,
     NodeAccess, NodeIds, NodeRef, NodeReference, OutEdges, OutNeighbors,
 };
-use graph_query::{find_node, reachable, Bfs, Walker};
+use graph_query::{find_node, reachable};
+use graph_walk::{Bfs, Walker};
 use std::cell::{Ref, RefCell};
 
 #[test]
@@ -28,7 +29,8 @@ fn reference_wrappers_support_mutable_and_unsized_weights() {
 #[test]
 fn indexed_queries_support_sparse_slots_cycles_and_parallel_edges() {
     use graph_core::{IndexedVisitMap, VisitMap};
-    use graph_query::{reachable_indexed, Dfs};
+    use graph_query::reachable_indexed;
+    use graph_walk::Dfs;
     let graph = Storage::new(vec![
         ("alpha", "alpha", 0),
         ("alpha", "omega", 1),
@@ -238,6 +240,7 @@ fn cycles_self_loops_and_empty_graph() {
 
 #[test]
 fn dfs_descends_before_visiting_a_pending_sibling() {
+    // ANCHOR: algo_orders
     let graph = Storage::new(vec![
         ("alpha", "omega", 1),
         ("alpha", "leaf", 1),
@@ -252,6 +255,7 @@ fn dfs_descends_before_visiting_a_pending_sibling() {
         bfs(&graph, "alpha"),
         vec!["alpha", "omega", "leaf", "isolated"]
     );
+    // ANCHOR_END: algo_orders
 }
 
 #[test]
@@ -330,6 +334,7 @@ fn walker_releases_graph_borrow_and_access_supports_guards() {
 // 公共 seam：工作区排序与便捷排序；工作区可以跨图、环失败及空图复用。
 #[test]
 fn topo_workspace_reinitializes_after_cycles_and_graph_changes() {
+    // ANCHOR: algo_topo
     use graph_algo::topo::{toposort_with_workspace, TopoWorkspace};
     let mut workspace = TopoWorkspace::new();
     let dag = Storage::new(vec![
@@ -352,6 +357,7 @@ fn topo_workspace_reinitializes_after_cycles_and_graph_changes() {
             .remaining,
         vec!["alpha", "leaf"]
     );
+    // ANCHOR_END: algo_topo
     let empty = Storage {
         nodes: vec![],
         edges: vec![],

@@ -1,5 +1,216 @@
 //! 数据映射配对实现；拥有映射结果并转发底层只读能力。
 use super::*;
+impl<N, V> MappedNodeRef<N, V> {
+    pub(super) fn mapped_project_inner<P>(&self) -> Option<<V as Project<P>>::Output<'_>>
+    where
+        V: Project<P>,
+    {
+        self._value.project()
+    }
+}
+impl<N, E, V> MappedEdgeRef<N, E, V> {
+    pub(super) fn mapped_project_inner<P>(&self) -> Option<<V as Project<P>>::Output<'_>>
+    where
+        V: Project<P>,
+    {
+        self._value.project()
+    }
+}
+
+impl<G, F> MapNodes<G, F>
+where
+    G: AsyncNodeAccess,
+    F: ValueMapper<G::Node> + Sync,
+    F::Output: Send,
+    G::NodeId: Send,
+{
+    pub(super) fn mapped_async_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<
+        Output = Result<Option<MappedNodeRef<G::NodeId, F::Output>>, G::Error>,
+    > + Send
+           + use<'_, G, F> {
+        let pending = self._graph.node(id);
+        async move {
+            Ok(pending.await?.map(|node| MappedNodeRef {
+                _id: node.id(),
+                _value: self._mapper.map(node.weight()),
+            }))
+        }
+    }
+}
+impl<G, F> MapNodes<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: Sync,
+{
+    pub(super) fn mapped_async_edge_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::EdgeRef<'_>>, G::Error>> + Send {
+        self._graph.edge(id)
+    }
+}
+impl<G, F> MapEdges<G, F>
+where
+    G: AsyncNodeAccess,
+    F: Sync,
+{
+    pub(super) fn mapped_async_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::NodeRef<'_>>, G::Error>> + Send {
+        self._graph.node(id)
+    }
+}
+impl<G, F> MapEdges<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: ValueMapper<G::Edge> + Sync,
+    F::Output: Send,
+    G::EdgeId: Send,
+    G::NodeId: Send,
+{
+    pub(super) fn mapped_async_edge_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<
+        Output = Result<Option<MappedEdgeRef<G::NodeId, G::EdgeId, F::Output>>, G::Error>,
+    > + Send
+           + use<'_, G, F> {
+        let pending = self._graph.edge(id);
+        async move {
+            Ok(pending.await?.map(|edge| MappedEdgeRef {
+                _id: edge.id(),
+                _source: edge.source(),
+                _target: edge.target(),
+                _value: self._mapper.map(edge.weight()),
+            }))
+        }
+    }
+}
+
+impl<G: AsyncNodeIds, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_node_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.node_ids()
+    }
+}
+impl<G: AsyncEdgeIds, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_edge_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.edge_ids()
+    }
+}
+impl<G: AsyncOutEdges, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_out_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.out_edges(id)
+    }
+}
+impl<G: AsyncInEdges, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_in_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.in_edges(id)
+    }
+}
+impl<G: AsyncNodePresence, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_contains_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, G::Error>> + Send + use<'_, G, F> {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.contains_node(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints, F: Sync> MapNodes<G, F> {
+    pub(super) fn mapped_async_endpoints_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, G::Error>>
+           + Send
+           + use<'_, G, F> {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.endpoints(id)
+    }
+}
+impl<G: AsyncNodeIds, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_node_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.node_ids()
+    }
+}
+impl<G: AsyncEdgeIds, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_edge_ids_inner(
+        &self,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.edge_ids()
+    }
+}
+impl<G: AsyncOutEdges, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_out_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.out_edges(id)
+    }
+}
+impl<G: AsyncInEdges, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_in_edges_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<G::Cursor<'_>, G::Error>> + Send {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.in_edges(id)
+    }
+}
+impl<G: AsyncNodePresence, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_contains_node_inner(
+        &self,
+        id: G::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, G::Error>> + Send + use<'_, G, F> {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.contains_node(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints, F: Sync> MapEdges<G, F> {
+    pub(super) fn mapped_async_endpoints_inner(
+        &self,
+        id: G::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, G::Error>>
+           + Send
+           + use<'_, G, F> {
+        // 实现时在同步阶段启动底层 Send Future，不跨 await 额外保存身份或执行 mapper。
+        self._graph.endpoints(id)
+    }
+}
+
+impl<G: NodePresence, F> MapNodes<G, F> {
+    pub(super) fn inner_contains_node(&self, id: G::NodeId) -> bool {
+        self._graph.contains_node(id)
+    }
+}
+impl<G: NodePresence, F> MapEdges<G, F> {
+    pub(super) fn inner_contains_node(&self, id: G::NodeId) -> bool {
+        self._graph.contains_node(id)
+    }
+}
+
 // 公共 seam：NodeRef / EdgeRef；私有字段仅用于建立独立值测试夹具。
 #[cfg(test)]
 #[test]

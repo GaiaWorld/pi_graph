@@ -1,0 +1,16 @@
+[package]
+name = "pi_graph_walk"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+readme = "../README.md"
+description = "Resumable sync and async BFS and DFS over graph capabilities"
+
+[lib]
+name = "graph_walk"
+
+[dependencies]
+graph-core.workspace = true

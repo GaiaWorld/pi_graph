@@ -1,0 +1,10 @@
+[book]
+title = "pi_graph 中文用户指南"
+language = "zh-CN"
+src = "src"
+
+[build]
+build-dir = "../target/pi-graph-book"
+
+[output.html]
+default-theme = "light"

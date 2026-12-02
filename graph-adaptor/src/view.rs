@@ -2,6 +2,308 @@
 #[path = "view_inner.rs"]
 mod view_inner;
 use crate::*;
+impl<G, F> AsyncNodeIds for EdgeFiltered<G, F>
+where
+    G: AsyncNodeIds,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图；全部节点及孤立节点保持不变，不调用边谓词。
+    /// 错误原样传播，不读属性、不物化结果；取消创建遵循底层，游标推进保留在途进度。
+    fn node_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.filtered_async_node_ids_inner()
+    }
+}
+impl<G, F> AsyncEdgeIds for EdgeFiltered<G, F>
+where
+    G: AsyncEdgeIds,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = crate::AsyncFilteredEdges<'a, G::Cursor<'a>, F>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图；底层边游标按稳定谓词过滤，保持方向、顺序及不同身份平行边。
+    /// 错误原样传播，不读属性、不物化结果；取消创建遵循底层，游标推进保留在途进度。
+    fn edge_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.filtered_async_edge_ids_inner()
+    }
+}
+impl<G, F> AsyncOutEdges for EdgeFiltered<G, F>
+where
+    G: AsyncOutEdges,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = crate::AsyncFilteredEdges<'a, G::Cursor<'a>, F>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图；node 为原节点身份，缺失返回空游标；底层边游标按稳定谓词过滤，保持方向、顺序及不同身份平行边。
+    /// 错误原样传播，不读属性、不物化结果；取消创建遵循底层，游标推进保留在途进度。
+    fn out_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.filtered_async_out_edges_inner(node)
+    }
+}
+impl<G, F> AsyncInEdges for EdgeFiltered<G, F>
+where
+    G: AsyncInEdges,
+    F: Fn(G::EdgeId) -> bool + Sync,
+    G::EdgeId: Send,
+{
+    type Error = G::Error;
+    type Cursor<'a>
+        = crate::AsyncFilteredEdges<'a, G::Cursor<'a>, F>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图；node 为原节点身份，缺失返回空游标；底层边游标按稳定谓词过滤，保持方向、顺序及不同身份平行边。
+    /// 错误原样传播，不读属性、不物化结果；取消创建遵循底层，游标推进保留在途进度。
+    fn in_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.filtered_async_in_edges_inner(node)
+    }
+}
+impl<G, F> AsyncNodePresence for EdgeFiltered<G, F>
+where
+    G: AsyncNodePresence,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    type Error = G::Error;
+    /// # 用途
+    /// self 为稳定边过滤视图，id 为原节点身份；原样保留节点存在性或访问对象，不调用边谓词。
+    /// 错误原样传播，不修改图、不克隆对象；取消及访问资源共存限制沿用底层，选择须稳定。
+    fn contains_node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, Self::Error>> + Send {
+        self.filtered_async_contains_node_inner(id)
+    }
+}
+impl<G, F> AsyncEdgeEndpoints for EdgeFiltered<G, F>
+where
+    G: AsyncEdgeEndpoints,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    type Error = G::Error;
+    /// # 用途
+    /// self 为稳定边过滤视图，id 为原边身份；先判断边谓词，拒绝立即 None 且不读取底层；通过再读取，缺失仍 None。
+    /// 错误原样传播，不修改图、不克隆对象；取消及访问资源共存限制沿用底层，选择须稳定。
+    fn endpoints(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(G::NodeId, G::NodeId)>, Self::Error>> + Send
+    {
+        self.filtered_async_endpoints_inner(id)
+    }
+}
+impl<G, F> AsyncNodeAccess for EdgeFiltered<G, F>
+where
+    G: AsyncNodeAccess,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    type Error = G::Error;
+    type Node = G::Node;
+    type NodeRef<'a>
+        = G::NodeRef<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图，id 为原节点身份；原样保留节点存在性或访问对象，不调用边谓词。
+    /// 错误原样传播，不修改图、不克隆对象；取消及访问资源共存限制沿用底层，选择须稳定。
+    fn node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::NodeRef<'_>>, Self::Error>> + Send {
+        self.filtered_async_node_inner(id)
+    }
+}
+impl<G, F> AsyncEdgeAccess for EdgeFiltered<G, F>
+where
+    G: AsyncEdgeAccess,
+    F: Fn(G::EdgeId) -> bool + Sync,
+{
+    type Error = G::Error;
+    type Edge = G::Edge;
+    type EdgeRef<'a>
+        = G::EdgeRef<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为稳定边过滤视图，id 为原边身份；先判断边谓词，拒绝立即 None 且不读取底层；通过再读取，缺失仍 None。
+    /// 错误原样传播，不修改图、不克隆对象；取消及访问资源共存限制沿用底层，选择须稳定。
+    fn edge(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<G::EdgeRef<'_>>, Self::Error>> + Send {
+        self.filtered_async_edge_inner(id)
+    }
+}
+
+impl<G: AsyncNodeAccess> AsyncNodeAccess for Reversed<G> {
+    type Node = G::Node;
+    type Error = G::Error;
+    type NodeRef<'a>
+        = G::NodeRef<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定反向视图，id 为原节点身份；返回原节点访问对象，不改变身份或属性。
+    /// 缺失仍 None，错误原样传播；取消及 Guard 共存限制沿用底层，不修改图。
+    fn node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::NodeRef<'_>>, Self::Error>> + Send
+    {
+        self.async_node_inner(id)
+    }
+}
+impl<G: AsyncEdgeAccess> AsyncEdgeAccess for Reversed<G> {
+    type Edge = G::Edge;
+    type Error = G::Error;
+    type EdgeRef<'a>
+        = ReversedEdgeRef<G::EdgeRef<'a>>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为固定反向视图，id 为原边身份；成功访问对象保留身份和权重，源目标交换。
+    /// 缺失仍 None，错误原样传播；只包装对象不复制 Guard，取消及共存限制沿用底层。
+    fn edge(
+        &self,
+        id: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<Self::EdgeRef<'_>>, Self::Error>> + Send
+    {
+        // 设计已确认：同步阶段启动底层 edge；等待后将 Some 包装 ReversedEdgeRef，None/Err 保持。
+        self.async_edge_inner(id)
+    }
+}
+impl<G: AsyncNodeIds> AsyncNodeIds for Reversed<G> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为反向稳定视图；身份集合和枚举顺序保持不变，每身份一次。
+    /// 创建与推进错误原样传播，取消资源规则沿用底层，不读取属性、不物化结果。
+    fn node_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.async_node_ids_inner()
+    }
+}
+impl<G: AsyncEdgeIds> AsyncEdgeIds for Reversed<G> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为反向稳定视图；身份集合和枚举顺序保持不变，每身份一次。
+    /// 创建与推进错误原样传播，取消资源规则沿用底层，不读取属性、不物化结果。
+    fn edge_ids(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.async_edge_ids_inner()
+    }
+}
+impl<G: AsyncInEdges> AsyncOutEdges for Reversed<G> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为反向稳定视图；node 为原身份，缺失返回空游标；入出边互换，游标顺序沿用对应底层方向。
+    /// 创建与推进错误原样传播，取消资源规则沿用底层，不读取属性、不物化结果。
+    fn out_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.async_out_edges_inner(node)
+    }
+}
+impl<G: AsyncOutEdges> AsyncInEdges for Reversed<G> {
+    type Error = G::Error;
+    type Cursor<'a>
+        = G::Cursor<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 为反向稳定视图；node 为原身份，缺失返回空游标；入出边互换，游标顺序沿用对应底层方向。
+    /// 创建与推进错误原样传播，取消资源规则沿用底层，不读取属性、不物化结果。
+    fn in_edges(
+        &self,
+        node: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<Self::Cursor<'_>, Self::Error>> + Send {
+        self.async_in_edges_inner(node)
+    }
+}
+impl<G: AsyncNodePresence> AsyncNodePresence for Reversed<G> {
+    type Error = G::Error;
+    /// # 用途
+    /// self 为反向稳定视图，id 为原节点身份；存在性保持不变，缺失 false，读取错误原样传播。
+    /// 不读取权重，取消读取及资源回收沿用底层，不修改图。
+    fn contains_node(
+        &self,
+        id: Self::NodeId,
+    ) -> impl std::future::Future<Output = Result<bool, Self::Error>> + Send {
+        self.async_contains_node_inner(id)
+    }
+}
+impl<G: AsyncEdgeEndpoints> AsyncEdgeEndpoints for Reversed<G>
+where
+    G::NodeId: Send,
+{
+    type Error = G::Error;
+    /// # 用途
+    /// self 为反向视图，edge 为原边身份；读取成功交换源目标，缺失仍 None，错误原样传播。
+    /// 不读取权重，不因进入方向再次反转；取消不交付结果，资源回收遵循底层。
+    fn endpoints(
+        &self,
+        edge: Self::EdgeId,
+    ) -> impl std::future::Future<Output = Result<Option<(Self::NodeId, Self::NodeId)>, Self::Error>>
+           + Send {
+        // 设计已确认：等待底层 endpoints，Some((source,target)) 变为 Some((target,source))，None/Err 保持。
+        self.async_endpoints_inner(edge)
+    }
+}
+
+impl<G: NodePresence> NodePresence for Reversed<G> {
+    /// # 用途
+    /// self 为反向视图，id 为原节点身份；节点集合不变，缺失或代际失效返回 false。
+    /// 不读取权重或端点，不因反向改变节点可见性，不修改图。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        self.inner_contains_node(id)
+    }
+}
+impl<G: NodePresence, F> NodePresence for EdgeFiltered<G, F> {
+    /// # 用途
+    /// self 为仅过滤边的视图，id 为原节点身份；保留全部源图节点，包括孤立节点。
+    /// 不调用边谓词或读取权重，存在性和代际失效沿用源图，不修改图。
+    fn contains_node(&self, id: Self::NodeId) -> bool {
+        self.inner_contains_node(id)
+    }
+}
 
 impl<G: NodeIndexable> NodeIndexable for Reversed<G> {
     /// 返回底层索引上界，保留原始位置与空洞，不修改图。
@@ -83,6 +385,19 @@ impl<G: DenseNodeIndex, F> DenseNodeIndex for EdgeFiltered<G, F> {
 pub struct ReversedEdgeRef<R> {
     /// 底层引用的唯一所有者，保持数据与 Guard 的生命周期。
     reference: R,
+}
+impl<R: Project<P>, P> Project<P> for ReversedEdgeRef<R> {
+    type Output<'a>
+        = R::Output<'a>
+    where
+        Self: 'a;
+    /// # 用途
+    /// self 拥有底层访问对象；P 为该对象支持的只读投影，输出和不匹配 None 原样转发。
+    /// 投影借用不超过本次 self/Guard 借用；不复制数据、不提供可写能力、不重新读取图。
+    /// 投影表示沿用底层，不改写其中的方向字段；反向端点由 EdgeRef 的 source/target 提供。
+    fn project(&self) -> Option<Self::Output<'_>> {
+        self.inner_project::<P>()
+    }
 }
 impl<R: EdgeRef> EdgeRef for ReversedEdgeRef<R> {
     type NodeId = R::NodeId;
